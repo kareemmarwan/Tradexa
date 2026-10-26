@@ -68,7 +68,11 @@
     "untitled": "Untitled",
     "notProvided": "Not provided",
     "perMonth": "per month",
-    "startingFrom": "Starting from"
+    "startingFrom": "Starting from",
+    "viewSite": "View Site",
+    "categories": "Categories",
+    "roleAdmin": "Admin",
+    "roleCustomer": "Customer"
   },
   "nav": {
     "getStarted": "Get Started",
@@ -199,7 +203,8 @@
     "planEntCta": "Contact us",
     "heroTitleLine1": "AI Agents & Automation",
     "heroTitleLine2": "for a Smarter Tomorrow",
-    "watchVideo": "Watch Video"
+    "watchVideo": "Watch Video",
+    "mostPopular": "Most Popular"
   },
   "faq": {
     "q1": "Do I need technical knowledge to use the service?",
@@ -405,7 +410,9 @@
     "eventCancelled": "Order cancelled",
     "eventRefunded": "Payment refunded",
     "eventCompleted": "Order completed",
-    "eventPaid": "Payment received"
+    "eventPaid": "Payment received",
+    "requirementLabel": "Requirement {index}",
+    "contactPhone": "Contact phone"
   },
   "account": {
     "title": "My account",
@@ -509,7 +516,8 @@
       "cancel": "Cancel",
       "preview": "Preview content",
       "arabic": "Arabic",
-      "english": "English"
+      "english": "English",
+      "publishing": "Publishing"
     },
     "groupStore": "Store",
     "groupContent": "Content",
@@ -650,7 +658,16 @@
       "sortOrder": "Sort order",
       "preview": "Card preview",
       "saveService": "Save service",
-      "createService": "Create service"
+      "createService": "Create service",
+      "statusActive": "Visible on site",
+      "statusInactive": "Hidden from site",
+      "deleteService": "Delete service",
+      "deleteConfirm": "This service will be permanently deleted. This action cannot be undone.",
+      "deleted": "Service deleted",
+      "activated": "Service is now visible",
+      "deactivated": "Service is now hidden",
+      "featuredOn": "Service marked as featured",
+      "featuredOff": "Service removed from featured"
     },
     "categoryForm": {
       "nameAr": "Name (Arabic)",
@@ -705,7 +722,25 @@
       "revenue": "Revenue",
       "noData": "No revenue data in this period"
     },
-    "noAccess": "You are not authorized to view this page"
+    "noAccess": "You are not authorized to view this page",
+    "media": {
+      "upload": "Upload files",
+      "refresh": "Refresh",
+      "count": "{count} files",
+      "empty": "No files yet",
+      "emptyDesc": "Files you upload will appear here",
+      "loadFailed": "Failed to load files",
+      "uploaded": "File uploaded",
+      "uploadFailed": "Upload failed",
+      "copied": "Link copied",
+      "copyUrl": "Copy link",
+      "delete": "Delete",
+      "deleted": "File deleted",
+      "deleteFailed": "Deletion failed",
+      "deleteTitle": "Delete file",
+      "deleteConfirm": "Are you sure you want to delete this file? This action cannot be undone.",
+      "cancel": "Cancel"
+    }
   },
   "footer": {
     "tagline": "Build Smarter. Grow Faster.",
@@ -792,7 +827,8 @@
     "titleRequired": "Title is required",
     "categoryRequired": "Category is required",
     "answerRequired": "Answer is required",
-    "maxChars": "Maximum {count} characters"
+    "maxChars": "Maximum {count} characters",
+    "docsSectionMissing": "Article references a missing section"
   },
   "markdown": {
     "descriptionLabel": "Service description"

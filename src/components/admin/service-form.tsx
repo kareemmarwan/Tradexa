@@ -5,7 +5,7 @@ import { useTranslations, useLocale } from 'next-intl';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { Plus, Trash2, Save, Upload, Loader2 } from 'lucide-react';
+import { Plus, Trash2, Save, Upload, Loader2, Eye, EyeOff, Star } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,7 +13,10 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
+import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ConfirmDialog } from '@/components/admin/confirm-dialog';
 import { ServiceCard } from '@/components/services/service-card';
 import { createAdminSchemas, type ServiceInput } from '@/lib/validation';
 import { slugify } from '@/lib/utils/cn';
@@ -35,14 +38,18 @@ export function ServiceForm({
   coverImageUrl?: string | null;
 }) {
   const t = useTranslations('admin');
+  const tv = useTranslations();
   const tc = useTranslations('common');
   const te = useTranslations('errors');
   const locale = useLocale();
   const router = useRouter();
   const [cover, setCover] = React.useState<string | null>(coverImageUrl ?? null);
   const [uploadingCover, setUploadingCover] = React.useState(false);
+  const [togglingActive, setTogglingActive] = React.useState(false);
+  const [togglingFeatured, setTogglingFeatured] = React.useState(false);
+  const [deleteOpen, setDeleteOpen] = React.useState(false);
 
-  const schemas = React.useMemo(() => createAdminSchemas((key) => t(key)), [t]);
+  const schemas = React.useMemo(() => createAdminSchemas((key) => tv(key)), [tv]);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schemas.serviceSchema),
@@ -114,6 +121,74 @@ export function ServiceForm({
     }
   }
 
+  async function handleToggleActive(next: boolean) {
+    if (!serviceId) {
+      form.setValue('isActive', next);
+      return;
+    }
+    setTogglingActive(true);
+    try {
+      const res = await fetch('/api/admin/services', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: serviceId, isActive: next }),
+      });
+      if (!res.ok) {
+        toast.error(te('generic'));
+        return;
+      }
+      form.setValue('isActive', next);
+      toast.success(next ? t('serviceForm.activated') : t('serviceForm.deactivated'));
+      router.refresh();
+    } catch {
+      toast.error(te('generic'));
+    } finally {
+      setTogglingActive(false);
+    }
+  }
+
+  async function handleToggleFeatured(next: boolean) {
+    if (!serviceId) {
+      form.setValue('isFeatured', next);
+      return;
+    }
+    setTogglingFeatured(true);
+    try {
+      const res = await fetch('/api/admin/services', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: serviceId, isFeatured: next }),
+      });
+      if (!res.ok) {
+        toast.error(te('generic'));
+        return;
+      }
+      form.setValue('isFeatured', next);
+      toast.success(next ? t('serviceForm.featuredOn') : t('serviceForm.featuredOff'));
+      router.refresh();
+    } catch {
+      toast.error(te('generic'));
+    } finally {
+      setTogglingFeatured(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!serviceId) return;
+    const res = await fetch('/api/admin/services', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: serviceId }),
+    });
+    if (!res.ok) {
+      toast.error(te('generic'));
+      return;
+    }
+    toast.success(t('serviceForm.deleted'));
+    router.push('/admin/services');
+    router.refresh();
+  }
+
   async function onSubmit(values: FormValues) {
     const payload = {
       ...values,
@@ -139,6 +214,8 @@ export function ServiceForm({
   }
 
   const watchTitleEn = form.watch('titleEn');
+  const watchActive = form.watch('isActive') ?? true;
+  const watchFeatured = form.watch('isFeatured') ?? false;
 
   React.useEffect(() => {
     if (!serviceId && watchTitleEn) {
@@ -160,8 +237,8 @@ export function ServiceForm({
     price_type: form.watch('priceType') ?? 'one_time',
     delivery_days: Number(form.watch('deliveryDays') ?? 5),
     revisions: Number(form.watch('revisions') ?? 2),
-    is_featured: form.watch('isFeatured'),
-    is_active: true,
+    is_featured: watchFeatured,
+    is_active: watchActive,
     cover_image_url: cover,
     sort_order: 0,
     category_id: null,
@@ -178,6 +255,60 @@ export function ServiceForm({
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-6">
+      {/* Sticky action toolbar: stays reachable on laptop and mobile */}
+      <div className="sticky top-20 z-30 rounded-2xl border border-border bg-card/95 p-3 shadow-sm backdrop-blur-md sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Switch
+              checked={watchActive}
+              onCheckedChange={handleToggleActive}
+              disabled={togglingActive || form.formState.isSubmitting}
+              aria-label={t('serviceForm.isActive')}
+            />
+            {watchActive ? (
+              <Badge variant="success">
+                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                {t('serviceForm.statusActive')}
+              </Badge>
+            ) : (
+              <Badge variant="muted">
+                <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                {t('serviceForm.statusInactive')}
+              </Badge>
+            )}
+            {watchFeatured && (
+              <Badge variant="warning">
+                <Star className="h-3.5 w-3.5" aria-hidden="true" />
+                {t('serviceForm.isFeatured')}
+              </Badge>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            {serviceId && (
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={() => setDeleteOpen(true)}
+                disabled={togglingActive || form.formState.isSubmitting}
+                aria-label={t('serviceForm.deleteService')}
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                <span className="hidden sm:inline">{t('serviceForm.deleteService')}</span>
+                <span className="sm:hidden">{tc('delete')}</span>
+              </Button>
+            )}
+            <Button type="submit" loading={form.formState.isSubmitting}>
+              {form.formState.isSubmitting ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Save className="h-4 w-4" aria-hidden="true" />
+              )}
+              {serviceId ? tc('save') : t('serviceForm.createService')}
+            </Button>
+          </div>
+        </div>
+      </div>
+
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-6 lg:col-span-2">
           <Card>
@@ -241,7 +372,7 @@ export function ServiceForm({
             <CardHeader>
               <CardTitle>{t('serviceForm.pricing')}</CardTitle>
             </CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <CardContent className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               <div>
                 <Label htmlFor="price" required>
                   {t('serviceForm.price')}
@@ -440,9 +571,9 @@ export function ServiceForm({
                   <span className="text-xs text-muted-foreground">{t('serviceForm.coverImageHint')}</span>
                 )}
               </div>
-              <label className="inline-flex">
+              <label className="flex">
                 <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={onUploadCover} />
-                <Button type="button" variant="outline" loading={uploadingCover} onClick={(e) => (e.currentTarget.parentElement?.querySelector('input') as HTMLInputElement)?.click()}>
+                <Button type="button" variant="outline" className="w-full" loading={uploadingCover} onClick={(e) => (e.currentTarget.parentElement?.querySelector('input') as HTMLInputElement)?.click()}>
                   {uploadingCover ? (
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                   ) : (
@@ -458,17 +589,25 @@ export function ServiceForm({
             <CardHeader>
               <CardTitle>{t('serviceForm.settings')}</CardTitle>
             </CardHeader>
-            <CardContent className="flex flex-col gap-3">
-              <Checkbox
-                checked={form.watch('isActive') ?? true}
-                onChange={(e) => form.setValue('isActive', e.target.checked)}
-                label={t('serviceForm.isActive')}
-              />
-              <Checkbox
-                checked={form.watch('isFeatured') ?? false}
-                onChange={(e) => form.setValue('isFeatured', e.target.checked)}
-                label={t('serviceForm.isFeatured')}
-              />
+            <CardContent className="flex flex-col gap-4">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm font-medium">{t('serviceForm.isActive')}</span>
+                <Switch
+                  checked={watchActive}
+                  onCheckedChange={handleToggleActive}
+                  disabled={togglingActive || form.formState.isSubmitting}
+                  aria-label={t('serviceForm.isActive')}
+                />
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm font-medium">{t('serviceForm.isFeatured')}</span>
+                <Switch
+                  checked={watchFeatured}
+                  onCheckedChange={handleToggleFeatured}
+                  disabled={togglingFeatured || form.formState.isSubmitting}
+                  aria-label={t('serviceForm.isFeatured')}
+                />
+              </div>
             </CardContent>
           </Card>
 
@@ -480,17 +619,19 @@ export function ServiceForm({
               <ServiceCard service={previewService} locale={locale === 'en' ? 'en' : 'ar'} />
             </CardContent>
           </Card>
-
-          <Button type="submit" size="lg" loading={form.formState.isSubmitting}>
-            {form.formState.isSubmitting ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Save className="h-4 w-4" aria-hidden="true" />
-            )}
-            {serviceId ? t('serviceForm.saveService') : t('serviceForm.createService')}
-          </Button>
         </aside>
       </div>
+
+      <ConfirmDialog
+        open={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        onConfirm={handleDelete}
+        title={t('serviceForm.deleteService')}
+        description={t('serviceForm.deleteConfirm')}
+        confirmLabel={tc('delete')}
+        cancelLabel={tc('cancel')}
+        destructive
+      />
     </form>
   );
 }
@@ -513,11 +654,12 @@ function StringList({
       <div className="flex flex-col gap-2">
         {values.map((_, index) => (
           <div key={index} className="flex items-center gap-2">
-            <Input {...form.register(`${name}.${index}` as never)} />
+            <Input className="min-w-0 flex-1" {...form.register(`${name}.${index}` as never)} />
             <Button
               type="button"
               size="sm"
               variant="ghost"
+              className="shrink-0"
               aria-label={t('serviceForm.removeAddon')}
               onClick={() =>
                 form.setValue(

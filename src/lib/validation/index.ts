@@ -240,7 +240,7 @@ export function createAdminSchemas(t: (key: string) => string) {
     authorName: z.string().trim().max(120).optional(),
     readingMinutes: z.coerce.number().int().min(1).max(120).default(5),
     isPublished: z.boolean().default(false),
-    publishedAt: z.string().datetime().nullable().optional(),
+    publishedAt: z.string().datetime({ offset: true }).nullable().optional(),
   });
 
   const customerUpdateSchema = z.object({

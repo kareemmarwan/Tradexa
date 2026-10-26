@@ -6,6 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Plus, Star, Check, X } from 'lucide-react';
 import { getAdminServices } from '@/lib/data/admin';
+import { ServiceRowActions } from '@/components/admin/service-row-actions';
 import { formatPrice } from '@/lib/utils/format';
 import { pick } from '@/lib/utils/pick';
 import type { SupportedLocale } from '@/lib/utils/format';
@@ -36,31 +37,31 @@ export default async function AdminServicesPage({ params }: { params: { locale: 
             <TableHeader>
               <TableRow>
                 <TableHead>{tc('services')}</TableHead>
-                <TableHead>{t('categories')}</TableHead>
+                <TableHead className="hidden xl:table-cell">{t('categories')}</TableHead>
                 <TableHead>{tc('price')}</TableHead>
                 <TableHead>{tc('status')}</TableHead>
-                <TableHead>{t('featureToggle')}</TableHead>
+                <TableHead className="hidden xl:table-cell">{t('featureToggle')}</TableHead>
                 <TableHead />
               </TableRow>
             </TableHeader>
             <TableBody>
               {services.map((service) => (
                 <TableRow key={service.id}>
-                  <TableCell>
+                  <TableCell className="max-w-[240px] sm:max-w-[280px]">
                     <Link
                       href={`/admin/services/${service.id}`}
-                      className="font-medium text-primary hover:underline"
+                      className="block truncate font-medium text-primary hover:underline"
                     >
                       {pick(service, 'title', locale)}
                     </Link>
-                    <p className="text-xs text-muted-foreground" dir="ltr">
+                    <p className="truncate text-xs text-muted-foreground" dir="ltr">
                       {service.slug}
                     </p>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="hidden whitespace-nowrap xl:table-cell">
                     {service.categories ? pick(service.categories, 'name', locale) : '—'}
                   </TableCell>
-                  <TableCell>{formatPrice(Number(service.price), locale, service.currency)}</TableCell>
+                  <TableCell className="whitespace-nowrap">{formatPrice(Number(service.price), locale, service.currency)}</TableCell>
                   <TableCell>
                     {service.is_active ? (
                       <Badge variant="success">
@@ -74,7 +75,7 @@ export default async function AdminServicesPage({ params }: { params: { locale: 
                       </Badge>
                     )}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="hidden xl:table-cell">
                     {service.is_featured && (
                       <Badge variant="warning">
                         <Star className="h-3 w-3" aria-hidden="true" />
@@ -82,10 +83,17 @@ export default async function AdminServicesPage({ params }: { params: { locale: 
                       </Badge>
                     )}
                   </TableCell>
-                  <TableCell>
-                    <Button size="sm" variant="ghost" asChild>
-                      <Link href={`/admin/services/${service.id}`}>{tc('edit')}</Link>
-                    </Button>
+                  <TableCell className="whitespace-nowrap">
+                    <div className="flex items-center justify-end gap-1">
+                      <Button size="sm" variant="ghost" asChild>
+                        <Link href={`/admin/services/${service.id}`}>{tc('edit')}</Link>
+                      </Button>
+                      <ServiceRowActions
+                        serviceId={service.id}
+                        title={pick(service, 'title', locale)}
+                        isActive={service.is_active}
+                      />
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}

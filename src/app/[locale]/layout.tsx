@@ -10,6 +10,7 @@ import { Header, type HeaderUser } from '@/components/layout/header';
 import { Footer } from '@/components/layout/footer';
 import { createClient } from '@/lib/supabase/server';
 import { absoluteUrl } from '@/lib/utils/cn';
+import { cookies } from 'next/headers';
 import '@/app/globals.css';
 
 /* All fonts are self-hosted (next/font/local) — Google Fonts
@@ -19,7 +20,6 @@ import '@/app/globals.css';
 const spaceGrotesk = localFont({
   src: [
     { path: '../../fonts/SpaceGrotesk-400.ttf', weight: '400', style: 'normal' },
-    { path: '../../fonts/SpaceGrotesk-500.ttf', weight: '500', style: 'normal' },
     { path: '../../fonts/SpaceGrotesk-600.ttf', weight: '600', style: 'normal' },
     { path: '../../fonts/SpaceGrotesk-700.ttf', weight: '700', style: 'normal' },
   ],
@@ -33,7 +33,6 @@ const inter = localFont({
     { path: '../../fonts/Inter-500.ttf', weight: '500', style: 'normal' },
     { path: '../../fonts/Inter-600.ttf', weight: '600', style: 'normal' },
     { path: '../../fonts/Inter-700.ttf', weight: '700', style: 'normal' },
-    { path: '../../fonts/Inter-800.ttf', weight: '800', style: 'normal' },
   ],
   variable: '--font-english',
   display: 'swap',
@@ -45,7 +44,6 @@ const cairo = localFont({
     { path: '../../fonts/Cairo-500.ttf', weight: '500', style: 'normal' },
     { path: '../../fonts/Cairo-600.ttf', weight: '600', style: 'normal' },
     { path: '../../fonts/Cairo-700.ttf', weight: '700', style: 'normal' },
-    { path: '../../fonts/Cairo-800.ttf', weight: '800', style: 'normal' },
   ],
   variable: '--font-arabic',
   display: 'swap',
@@ -55,8 +53,6 @@ const jetbrainsMono = localFont({
   src: [
     { path: '../../fonts/JetBrainsMono-400.ttf', weight: '400', style: 'normal' },
     { path: '../../fonts/JetBrainsMono-500.ttf', weight: '500', style: 'normal' },
-    { path: '../../fonts/JetBrainsMono-600.ttf', weight: '600', style: 'normal' },
-    { path: '../../fonts/JetBrainsMono-700.ttf', weight: '700', style: 'normal' },
   ],
   variable: '--font-mono',
   display: 'swap',
@@ -65,11 +61,8 @@ const jetbrainsMono = localFont({
 const orbitron = localFont({
   src: [
     { path: '../../fonts/Orbitron-Regular.ttf', weight: '400', style: 'normal' },
-    { path: '../../fonts/Orbitron-Medium.ttf', weight: '500', style: 'normal' },
-    { path: '../../fonts/Orbitron-SemiBold.ttf', weight: '600', style: 'normal' },
     { path: '../../fonts/Orbitron-Bold.ttf', weight: '700', style: 'normal' },
     { path: '../../fonts/Orbitron-ExtraBold.ttf', weight: '800', style: 'normal' },
-    { path: '../../fonts/Orbitron-Black.ttf', weight: '900', style: 'normal' },
   ],
   variable: '--font-nexora',
   display: 'swap',
@@ -138,7 +131,12 @@ export default async function LocaleLayout({
   const isRtl = locale === 'ar';
 
   let user: HeaderUser | null = null;
-  if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+  const supabaseConfigured =
+    process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const hasAuthCookie = cookies()
+    .getAll()
+    .some((c) => c.name.startsWith('sb-') && c.name.includes('auth-token'));
+  if (supabaseConfigured && hasAuthCookie) {
     try {
       const supabase = createClient();
       const {
@@ -169,6 +167,14 @@ export default async function LocaleLayout({
       suppressHydrationWarning
       className={fontVariables}
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var t=localStorage.getItem('theme');var l=t==='light'||(t==='system'&&window.matchMedia('(prefers-color-scheme: light)').matches);if(!l){document.documentElement.classList.add('dark')}document.documentElement.style.colorScheme=l?'light':'dark'}catch(e){}",
+          }}
+        />
+      </head>
       <body className="font-sans" suppressHydrationWarning>
         <GradientIconDefs />
         <NextIntlClientProvider messages={messages}>

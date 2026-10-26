@@ -1,5 +1,6 @@
 import { cache } from 'react';
-import { createClient } from '@/lib/supabase/server';
+import { unstable_cache } from 'next/cache';
+import { createClient, createPublicClient } from '@/lib/supabase/server';
 import {
   DEMO_CATEGORIES,
   DEMO_SERVICES,
@@ -28,33 +29,45 @@ export interface CatalogFilters {
   pageSize?: number;
 }
 
-export const getCategories = cache(async (includeInactive = false): Promise<Category[]> => {
-  if (!supabaseConfigured()) {
-    return includeInactive ? DEMO_CATEGORIES : DEMO_CATEGORIES.filter((c) => c.is_active);
-  }
-  const supabase = createClient();
-  let query = supabase.from('categories').select('*');
-  if (!includeInactive) query = query.eq('is_active', true);
-  const { data, error } = await query.order('sort_order', { ascending: true });
-  if (error) return [];
-  return data ?? [];
-});
+export const getCategories = cache(
+  unstable_cache(
+    async (includeInactive = false): Promise<Category[]> => {
+      if (!supabaseConfigured()) {
+        return includeInactive ? DEMO_CATEGORIES : DEMO_CATEGORIES.filter((c) => c.is_active);
+      }
+      const supabase = createPublicClient();
+      let query = supabase.from('categories').select('*');
+      if (!includeInactive) query = query.eq('is_active', true);
+      const { data, error } = await query.order('sort_order', { ascending: true });
+      if (error) return [];
+      return data ?? [];
+    },
+    ['categories-public-v1'],
+    { revalidate: 60 }
+  )
+);
 
-export const getFeaturedServices = cache(async (limit = 6): Promise<Service[]> => {
-  if (!supabaseConfigured()) {
-    return DEMO_SERVICES.filter((s) => s.is_featured && s.is_active).slice(0, limit);
-  }
-  const supabase = createClient();
-  const { data, error } = await supabase
-    .from('services')
-    .select('*')
-    .eq('is_active', true)
-    .eq('is_featured', true)
-    .order('sort_order', { ascending: true })
-    .limit(limit);
-  if (error) return [];
-  return data ?? [];
-});
+export const getFeaturedServices = cache(
+  unstable_cache(
+    async (limit = 6): Promise<Service[]> => {
+      if (!supabaseConfigured()) {
+        return DEMO_SERVICES.filter((s) => s.is_featured && s.is_active).slice(0, limit);
+      }
+      const supabase = createPublicClient();
+      const { data, error } = await supabase
+        .from('services')
+        .select('*')
+        .eq('is_active', true)
+        .eq('is_featured', true)
+        .order('sort_order', { ascending: true })
+        .limit(limit);
+      if (error) return [];
+      return data ?? [];
+    },
+    ['featured-services-public-v1'],
+    { revalidate: 60 }
+  )
+);
 
 export interface CatalogResult {
   services: Service[];

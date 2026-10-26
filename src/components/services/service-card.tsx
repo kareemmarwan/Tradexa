@@ -1,6 +1,8 @@
+'use client';
+
 import Image from 'next/image';
 import { Clock, Check, Star, ArrowUpRight } from 'lucide-react';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -10,14 +12,13 @@ import { formatPrice } from '@/lib/utils/format';
 import type { Service } from '@/types/database';
 import type { SupportedLocale } from '@/lib/utils/format';
 
-export async function ServiceCard({ service, locale }: { service: Service; locale: SupportedLocale }) {
-  setRequestLocale(locale);
-  const t = await getTranslations('common');
+export function ServiceCard({ service, locale }: { service: Service; locale: SupportedLocale }) {
+  const t = useTranslations('common');
   const title = pick(service, 'title', locale);
   const shortDesc = pick(service, 'short_desc', locale);
 
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-white/[0.06] bg-card transition-all duration-300 hover:border-white/[0.12] hover:shadow-lg hover:shadow-black/20">
+    <article className="beam-border group relative flex h-full flex-col overflow-hidden rounded-xl border border-white/[0.06] bg-card transition-all duration-300 hover:border-white/[0.12] hover:shadow-lg hover:shadow-black/20">
       {/* Image Section */}
       <Link href={`/services/${service.slug}`} className="relative block h-40 overflow-hidden">
         {service.cover_image_url ? (

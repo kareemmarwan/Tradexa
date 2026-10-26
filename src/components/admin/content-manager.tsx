@@ -239,6 +239,7 @@ const SETTINGS_META: { key: string; labelAr: string; labelEn: string; kind: Fiel
   { key: 'site_tagline', labelAr: 'الشعار', labelEn: 'Tagline', kind: 'text' },
   { key: 'contact_email', labelAr: 'البريد الإلكتروني', labelEn: 'Contact Email', kind: 'text' },
   { key: 'contact_phone', labelAr: 'رقم الهاتف', labelEn: 'Contact Phone', kind: 'text' },
+  { key: 'contact_whatsapp', labelAr: 'رقم واتساب (بالصيغة الدولية، مثل 9665XXXXXXXX)', labelEn: 'WhatsApp Number (international, e.g. 9665XXXXXXXX)', kind: 'text' },
   { key: 'footer_description', labelAr: 'وصف الفوتر', labelEn: 'Footer Description', kind: 'textarea' },
   { key: 'social_x', labelAr: 'منصة X (تويتر)', labelEn: 'X (Twitter) URL', kind: 'text' },
   { key: 'social_instagram', labelAr: 'إنستغرام', labelEn: 'Instagram URL', kind: 'text' },

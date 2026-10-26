@@ -26,18 +26,18 @@ function applyTheme(theme: Theme) {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = React.useState<Theme>('system');
-  const [resolved, setResolved] = React.useState<'light' | 'dark'>('light');
+  const [theme, setThemeState] = React.useState<Theme>('dark');
+  const [resolved, setResolved] = React.useState<'light' | 'dark'>('dark');
 
   React.useEffect(() => {
     const stored = window.localStorage.getItem('theme') as Theme | null;
-    const initial: Theme = stored ?? 'system';
+    const initial: Theme = stored && ['light', 'dark', 'system'].includes(stored) ? stored : 'dark';
     setThemeState(initial);
     setResolved(applyTheme(initial));
 
     const media = window.matchMedia('(prefers-color-scheme: dark)');
     const onChange = () => {
-      if (localStorage.getItem('theme') === 'system' || !localStorage.getItem('theme')) {
+      if (localStorage.getItem('theme') === 'system') {
         setResolved(applyTheme('system'));
       }
     };
@@ -77,7 +77,7 @@ export function ThemeToggle({
 
   React.useEffect(() => setMounted(true), []);
 
-  const current: Theme = mounted ? theme : 'system';
+  const current: Theme = mounted ? theme : 'dark';
   const idx = themeOrder.indexOf(current);
   const next: Theme = themeOrder[(idx + 1) % themeOrder.length] ?? 'light';
 

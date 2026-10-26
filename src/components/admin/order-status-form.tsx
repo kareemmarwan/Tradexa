@@ -34,6 +34,7 @@ export function OrderStatusForm({
   internalNotes: string;
 }) {
   const t = useTranslations('admin');
+  const te = useTranslations('errors');
   const router = useRouter();
   const [status, setStatus] = React.useState<OrderStatus>(currentStatus);
   const [message, setMessage] = React.useState('');
@@ -50,14 +51,14 @@ export function OrderStatusForm({
         body: JSON.stringify({ action: 'status', status, message }),
       });
       if (!res.ok) {
-        toast.error('errors.generic');
+        toast.error(te('generic'));
         return;
       }
       toast.success(t('statusUpdated'));
       setMessage('');
       router.refresh();
     } catch {
-      toast.error('errors.generic');
+      toast.error(te('generic'));
     } finally {
       setBusy(null);
     }
@@ -72,13 +73,13 @@ export function OrderStatusForm({
         body: JSON.stringify({ action: 'delivery_notes', deliveryNotes: delivery }),
       });
       if (!res.ok) {
-        toast.error('errors.generic');
+        toast.error(te('generic'));
         return;
       }
       toast.success(t('deliverySaved'));
       router.refresh();
     } catch {
-      toast.error('errors.generic');
+      toast.error(te('generic'));
     } finally {
       setBusy(null);
     }

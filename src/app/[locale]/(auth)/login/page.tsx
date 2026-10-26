@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useSearchParams } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
@@ -17,6 +17,7 @@ import { createAuthSchemas, type LoginInput } from '@/lib/validation';
 
 export default function LoginPage() {
   const t = useTranslations();
+  const locale = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [serverError, setServerError] = React.useState<string | null>(null);
@@ -27,7 +28,9 @@ export default function LoginPage() {
     defaultValues: { email: '', password: '', rememberMe: true },
   });
 
-  const nextPath = searchParams.get('next') ?? null;
+  const rawNext = searchParams.get('next') ?? null;
+  const nextPath =
+    rawNext && /^\/(ar|en)(\/|$)/.test(rawNext) ? rawNext.slice(3) || '/' : rawNext;
 
   async function onSubmit(values: LoginInput) {
     setServerError(null);
@@ -50,7 +53,8 @@ export default function LoginPage() {
   async function handleGoogle() {
     const supabase = createClient();
     const origin = window.location.origin;
-    const redirectTo = nextPath ? `${origin}${nextPath}` : `${origin}/`;
+    const localizedNext = nextPath ? `/${locale}${nextPath === '/' ? '' : nextPath}` : `/${locale}`;
+    const redirectTo = `${origin}${localizedNext}`;
     await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo },

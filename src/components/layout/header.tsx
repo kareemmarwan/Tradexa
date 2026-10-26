@@ -1,9 +1,25 @@
 ﻿'use client';
 
 import * as React from 'react';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { Link, useRouter, usePathname } from '@/i18n/navigation';
-import { Menu, ShoppingCart, X, LogOut, LayoutDashboard, Package, Settings } from 'lucide-react';
+import {
+  Menu,
+  X,
+  LogOut,
+  LayoutDashboard,
+  Package,
+  Settings,
+  ShoppingCart,
+  Home,
+  Sparkles,
+  Info,
+  BadgePercent,
+  Newspaper,
+  ChevronRight,
+  ArrowLeft,
+  ArrowRight,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { LanguageSwitcher } from '@/components/layout/language-switcher';
 import { ThemeToggle } from '@/components/layout/theme';
@@ -23,6 +39,8 @@ export interface HeaderUser {
 export function Header({ user }: { user: HeaderUser | null }) {
   const t = useTranslations('nav');
   const tc = useTranslations('common');
+  const locale = useLocale();
+  const Arrow = locale === 'ar' ? ArrowLeft : ArrowRight;
   const router = useRouter();
   const pathname = usePathname();
   const itemCount = useCartStore((s) => s.items.reduce((sum, i) => sum + i.quantity, 0));
@@ -49,6 +67,17 @@ export function Header({ user }: { user: HeaderUser | null }) {
     return () => document.removeEventListener('mousedown', onClickOutside);
   }, []);
 
+  React.useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setMobileOpen(false);
+        setMenuOpen(false);
+      }
+    }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+
   async function handleLogout() {
     const supabase = createClient();
     await supabase.auth.signOut();
@@ -71,16 +100,41 @@ export function Header({ user }: { user: HeaderUser | null }) {
 
   const isHome = pathname === '/';
   const transparent = isHome && !scrolled;
+  /* Inside the admin dashboard the dedicated admin top bar + drawer take over
+     below lg — the public header would stack a second hamburger there. */
+  const isAdminRoute = pathname.startsWith('/admin');
+
+  const mobileLinkIcons: Record<string, typeof Home> = {
+    '/': Home,
+    '/services': Sparkles,
+    '/#about': Info,
+    '/#pricing': BadgePercent,
+    '/blog': Newspaper,
+    '/cart': ShoppingCart,
+    '/orders': Package,
+    '/admin': LayoutDashboard,
+  };
 
   return (
     <header
       className={cn(
         'sticky top-0 z-40 transition-all duration-300',
-        transparent ? 'bg-transparent' : 'glass-header shadow-lg shadow-black/20'
+        transparent ? 'bg-transparent' : 'glass-header shadow-lg shadow-black/20',
+        isAdminRoute && 'max-lg:hidden'
       )}
     >
+      {/* Mobile Backdrop — dims the page behind the open menu */}
+      <div
+        className={cn(
+          'fixed inset-0 z-10 bg-black/60 backdrop-blur-sm transition-opacity duration-300 sm:hidden',
+          mobileOpen ? 'opacity-100' : 'pointer-events-none opacity-0'
+        )}
+        onClick={() => setMobileOpen(false)}
+        aria-hidden="true"
+      />
+
       {/* Full-width container with max-width — direction follows <html> (rtl for ar, ltr for en) */}
-      <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-6 px-6 sm:px-12">
+      <div className="relative z-30 mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-6 px-6 sm:px-12">
         {/* Logo */}
         <Link href="/" className="group flex shrink-0 items-center gap-2">
           <Image
@@ -238,13 +292,14 @@ export function Header({ user }: { user: HeaderUser | null }) {
           <button
             type="button"
             className={cn(
-              'tap-target rounded-lg text-white transition-all duration-200 sm:hidden',
+              'tap-target inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-all duration-200 sm:hidden',
               mobileOpen
-                ? 'bg-white/[0.12]'
-                : 'hover:bg-white/[0.08]'
+                ? 'border-white/20 bg-white/[0.12] shadow-glow-sm'
+                : 'border-white/[0.12] bg-white/[0.04] hover:border-white/25 hover:bg-white/[0.09]'
             )}
             onClick={() => setMobileOpen((v) => !v)}
             aria-label={mobileOpen ? t('closeMenu') : t('openMenu')}
+            aria-expanded={mobileOpen}
           >
             {mobileOpen ? <X className="icon-solid h-5 w-5" /> : <Menu className="icon-solid h-5 w-5" />}
           </button>
@@ -254,16 +309,72 @@ export function Header({ user }: { user: HeaderUser | null }) {
       {/* Mobile Menu */}
       <div
         className={cn(
-          'sm:hidden overflow-hidden transition-all duration-300 ease-out',
-          mobileOpen ? 'max-h-[600px] opacity-100' : 'max-h-0 opacity-0'
+          'relative z-20 overflow-hidden transition-all duration-300 ease-out sm:hidden',
+          mobileOpen ? 'max-h-[calc(100svh-4rem)] opacity-100' : 'max-h-0 opacity-0'
         )}
       >
-        <div className="border-t border-white/[0.06] bg-navy/95 backdrop-blur-xl">
-          <nav aria-label={t('menu')} className="mx-auto max-w-[1200px] px-5 flex flex-col gap-0.5 py-3">
+        <div className="relative border-b border-white/[0.08] bg-navy/95 shadow-2xl backdrop-blur-xl">
+          {/* Top glow accent line */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#8456FC]/70 to-transparent" aria-hidden="true" />
+
+          <nav
+            aria-label={t('menu')}
+            className="mx-auto flex max-w-[1200px] flex-col gap-1.5 overflow-y-auto px-4 pb-6 pt-4"
+          >
+            {/* Section label */}
+            <p className="px-1 pb-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/35">
+              {t('menu')}
+            </p>
+
+            {/* Account card (logged in) */}
+            {user && (
+              <div
+                className={cn(
+                  'flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.04] p-3',
+                  mobileOpen && 'animate-fade-up opacity-0'
+                )}
+                style={mobileOpen ? { animationDelay: '40ms' } : undefined}
+              >
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#8456FC] to-[#30C0F0] shadow-glow-sm">
+                  <span className="text-sm font-bold text-white">
+                    {(user.fullName ?? user.email ?? 'U').charAt(0).toUpperCase()}
+                  </span>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13px] font-semibold text-white">
+                    {user.fullName ?? user.email}
+                  </p>
+                  <p className="text-[11px] text-white/40">
+                    {user.role === 'admin' ? 'Admin' : t('account')}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <Link
+                    href="/account"
+                    onClick={() => setMobileOpen(false)}
+                    aria-label={t('account')}
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.1] bg-white/[0.04] text-white/60 transition-colors hover:border-white/20 hover:text-white"
+                  >
+                    <Settings className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    aria-label={t('logout')}
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-red-500/20 bg-red-500/[0.08] text-red-400 transition-colors hover:bg-red-500/15"
+                  >
+                    <LogOut className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            )}
+
             {navLinks
               .filter((l) => (!l.auth || user) && (!l.admin || user?.role === 'admin'))
-              .map((l) => {
+              .map((l, i) => {
+                const Icon = mobileLinkIcons[l.href] ?? Home;
                 const active = l.href === '/' ? pathname === '/' : pathname.startsWith(l.href);
+                const delay = `${80 + i * 45}ms`;
                 return (
                   <Link
                     key={l.href}
@@ -271,22 +382,70 @@ export function Header({ user }: { user: HeaderUser | null }) {
                     onClick={() => setMobileOpen(false)}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'rounded-lg px-4 py-2.5 text-sm font-medium transition-all duration-200',
+                      'relative flex min-h-[48px] items-center gap-3.5 overflow-hidden rounded-xl px-3.5 text-[15px] font-medium transition-colors duration-200',
                       active
-                        ? 'bg-white/[0.08] text-white'
-                        : 'text-white/50 hover:bg-white/[0.06] hover:text-white/80'
+                        ? 'bg-gradient-to-r from-[#8456FC]/25 via-[#30C0F0]/10 to-transparent text-white'
+                        : 'text-white/60 hover:bg-white/[0.05] hover:text-white',
+                      mobileOpen && 'animate-fade-up opacity-0'
                     )}
+                    style={mobileOpen ? { animationDelay: delay } : undefined}
                   >
-                    {l.label}
+                    {active && (
+                      <span
+                        className="absolute inset-y-2 start-0 w-[3px] rounded-full bg-gradient-to-b from-[#8456FC] to-[#30C0F0]"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span
+                      className={cn(
+                        'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors',
+                        active ? 'bg-white/[0.14] text-white' : 'bg-white/[0.05] text-white/50'
+                      )}
+                    >
+                      <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                    </span>
+                    <span className="flex-1">{l.label}</span>
+                    {l.href === '/cart' && itemCount > 0 && (
+                      <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-gradient-to-r from-[#30C0F0] to-[#9048F0] px-1.5 text-[10px] font-bold text-white shadow-glow-sm">
+                        {itemCount}
+                      </span>
+                    )}
+                    <ChevronRight
+                      className={`h-4 w-4 shrink-0 transition-transform duration-200 rtl:rotate-180 ${
+                        active ? 'text-white/50' : 'text-white/25'
+                      }`}
+                      aria-hidden="true"
+                    />
                   </Link>
                 );
               })}
 
-            {/* Mobile Controls */}
-            <div className="mt-3 flex items-center gap-2 pt-3 border-t border-white/[0.06]">
+            {/* Utilities row — language & theme */}
+            <div
+              className={cn(
+                'mt-2.5 flex items-center justify-between gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.03] px-4 py-2.5',
+                mobileOpen && 'animate-fade-up opacity-0'
+              )}
+              style={mobileOpen ? { animationDelay: '420ms' } : undefined}
+            >
               <LanguageSwitcher tone="onDark" />
+              <div className="h-5 w-px bg-white/[0.08]" aria-hidden="true" />
               <ThemeToggle tone="onDark" />
             </div>
+
+            {/* Get Started CTA */}
+            <Link
+              href="/register"
+              onClick={() => setMobileOpen(false)}
+              className={cn(
+                'mt-2.5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#8456FC] to-[#30C0F0] text-[15px] font-bold text-white shadow-glow-sm transition-all hover:brightness-110 active:scale-[0.98]',
+                mobileOpen && 'animate-fade-up opacity-0'
+              )}
+              style={mobileOpen ? { animationDelay: '460ms' } : undefined}
+            >
+              {t('getStarted')}
+              <Arrow className="h-4 w-4" aria-hidden="true" />
+            </Link>
           </nav>
         </div>
       </div>

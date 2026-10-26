@@ -47,7 +47,7 @@ export async function updateSession(request: NextRequest, response: NextResponse
 
   if ((needsAuth || needsAdmin) && !user) {
     const loginUrl = new URL(`/${locale}/login`, request.url);
-    loginUrl.searchParams.set('next', rawPath);
+    loginUrl.searchParams.set('next', path);
     return NextResponse.redirect(loginUrl);
   }
 

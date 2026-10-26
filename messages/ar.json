@@ -68,7 +68,11 @@
     "untitled": "بدون عنوان",
     "notProvided": "غير محدد",
     "perMonth": "شهرياً",
-    "startingFrom": "يبدأ من"
+    "startingFrom": "يبدأ من",
+    "viewSite": "عرض الموقع",
+    "categories": "الفئات",
+    "roleAdmin": "مدير",
+    "roleCustomer": "عميل"
   },
   "nav": {
     "getStarted": "ابدأ الآن",
@@ -199,7 +203,8 @@
     "planEntCta": "تواصل معنا",
     "heroTitleLine1": "وكلاء الذكاء الاصطناعي والأتمتة",
     "heroTitleLine2": "من أجل غدٍ أكثر ذكاءً",
-    "watchVideo": "شاهد الفيديو"
+    "watchVideo": "شاهد الفيديو",
+    "mostPopular": "الأكثر رواجاً"
   },
   "faq": {
     "q1": "هل أحتاج خبرة تقنية لاستخدام الخدمة؟",
@@ -405,7 +410,9 @@
     "eventCancelled": "تم إلغاء الطلب",
     "eventRefunded": "تم استرداد المبلغ",
     "eventCompleted": "تم إكمال الطلب",
-    "eventPaid": "تم الدفع"
+    "eventPaid": "تم الدفع",
+    "requirementLabel": "المتطلب {index}",
+    "contactPhone": "رقم التواصل"
   },
   "account": {
     "title": "حسابي",
@@ -454,7 +461,8 @@
       "deleteFailed": "فشل حذف الملف",
       "deleteTitle": "حذف ملف وسائط",
       "deleteConfirm": "هل أنت متأكد من حذف «{name}»؟ لا يمكن التراجع.",
-      "cancel": "إلغاء"
+      "cancel": "إلغاء",
+      "copyUrl": "نسخ الرابط"
     },
     "docsTitle": "إدارة التوثيق",
     "docsDesc": "تعديل صفحات التوثيق العامة (الأقسام والمقالات)",
@@ -526,7 +534,8 @@
       "cancel": "إلغاء",
       "preview": "معاينة المحتوى",
       "arabic": "العربية",
-      "english": "الإنجليزية"
+      "english": "الإنجليزية",
+      "publishing": "النشر"
     },
     "groupStore": "المتجر",
     "groupContent": "المحتوى",
@@ -667,7 +676,16 @@
       "sortOrder": "الترتيب",
       "preview": "معاينة البطاقة",
       "saveService": "حفظ الخدمة",
-      "createService": "إنشاء الخدمة"
+      "createService": "إنشاء الخدمة",
+      "statusActive": "ظاهرة في الموقع",
+      "statusInactive": "مخفية من الموقع",
+      "deleteService": "حذف الخدمة",
+      "deleteConfirm": "سيتم حذف هذه الخدمة نهائياً ولا يمكن التراجع عن هذا الإجراء.",
+      "deleted": "تم حذف الخدمة",
+      "activated": "تم إظهار الخدمة في الموقع",
+      "deactivated": "تم إخفاء الخدمة من الموقع",
+      "featuredOn": "تم تمييز الخدمة",
+      "featuredOff": "تم إلغاء تمييز الخدمة"
     },
     "categoryForm": {
       "nameAr": "الاسم بالعربية",
@@ -809,7 +827,8 @@
     "titleRequired": "العنوان مطلوب",
     "categoryRequired": "التصنيف مطلوب",
     "answerRequired": "الإجابة مطلوبة",
-    "maxChars": "الحد الأقصى {count} حرف"
+    "maxChars": "الحد الأقصى {count} حرف",
+    "docsSectionMissing": "المقال يشير إلى قسم غير موجود"
   },
   "markdown": {
     "descriptionLabel": "وصف الخدمة"

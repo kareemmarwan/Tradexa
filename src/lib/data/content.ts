@@ -1,5 +1,6 @@
 import { cache } from 'react';
-import { createClient } from '@/lib/supabase/server';
+import { unstable_cache } from 'next/cache';
+import { createClient, createPublicClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import type { Json, SiteContent, SiteSetting } from '@/types/database';
 
@@ -9,11 +10,17 @@ export const getSiteSettings = cache(async (): Promise<SiteSetting[]> => {
   return data ?? [];
 });
 
-export const getSiteContent = cache(async (): Promise<SiteContent[]> => {
-  const supabase = createClient();
-  const { data } = await supabase.from('site_content').select('*');
-  return data ?? [];
-});
+export const getSiteContent = cache(
+  unstable_cache(
+    async (): Promise<SiteContent[]> => {
+      const supabase = createPublicClient();
+      const { data } = await supabase.from('site_content').select('*');
+      return data ?? [];
+    },
+    ['site-content-public-v1'],
+    { revalidate: 60 }
+  )
+);
 
 export const getSiteContentByKey = cache(async (key: string): Promise<SiteContent | null> => {
   const supabase = createClient();

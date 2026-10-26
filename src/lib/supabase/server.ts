@@ -26,3 +26,20 @@ export function createClient() {
     }
   );
 }
+
+/* Cookie-less anon client for public reads. Safe to use inside
+   unstable_cache (no dynamic APIs touched) and skips session work. */
+export function createPublicClient() {
+  return createServerClient<Database>(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return [];
+        },
+        setAll() {},
+      },
+    }
+  );
+}

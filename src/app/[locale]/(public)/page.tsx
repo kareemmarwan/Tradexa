@@ -33,6 +33,7 @@ import { Badge } from '@/components/ui/badge';
 import { Accordion } from '@/components/ui/accordion';
 import { PricingCards } from '@/components/ui/pricing-cards';
 import { ServiceCard } from '@/components/services/service-card';
+import { NeuralNetwork3D } from '@/components/hero/NeuralNetwork3D';
 import { getCategories, getFeaturedServices } from '@/lib/data/services';
 import { getSiteContent } from '@/lib/data/content';
 import { pick } from '@/lib/utils/pick';
@@ -139,10 +140,13 @@ export default async function HomePage({ params }: { params: { locale: string } 
   return (
     <>
       {/* ─── Hero Section ─── */}
-      <section className="relative -mt-16 flex min-h-svh items-center overflow-hidden bg-[#010714]">
-        {/* Futuristic city scene (right) — fills the full hero height, blended into the dark background */}
+      <section className="relative -mt-16 flex min-h-[75svh] items-center overflow-hidden bg-[#010714] sm:min-h-svh">
+        {/* Interactive 3D neural network (client-only, pointer-events-none) */}
+        <NeuralNetwork3D />
+
+        {/* Futuristic city scene (desktop only) — fills the full hero height, blended into the dark background */}
         <div
-          className="absolute inset-y-0 right-0 w-full opacity-60 sm:w-[44.2%] sm:opacity-100"
+          className="hidden sm:absolute sm:inset-y-0 sm:left-auto sm:right-0 sm:block sm:h-full sm:w-[44.2%]"
           aria-hidden="true"
         >
           <Image
@@ -151,19 +155,28 @@ export default async function HomePage({ params }: { params: { locale: string } 
             fill
             priority
             sizes="(min-width: 768px) 45vw, 100vw"
-            className="object-cover object-bottom mix-blend-screen [mask-image:linear-gradient(to_left,black_45%,transparent_96%)]"
+            className="object-cover object-bottom mix-blend-screen [mask-image:linear-gradient(to_top,black_30%,transparent_92%)] sm:[mask-image:linear-gradient(to_left,black_45%,transparent_96%)]"
           />
           {/* Soft fade at the top and bottom edges so the scene melts into the section */}
           <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#010714] to-transparent" />
           <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#010714] to-transparent" />
         </div>
-        {/* Dark contrast behind the text */}
+        {/* Ambient glow accents on mobile (no image) */}
+        <div className="absolute inset-0 sm:hidden">
+          <div className="absolute -top-16 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-[#8456FC]/25 blur-[90px]" />
+          <div className="absolute top-1/3 -left-16 h-56 w-56 rounded-full bg-[#30C0F0]/15 blur-[80px]" />
+          <div className="absolute bottom-0 right-0 h-48 w-48 rounded-full bg-[#8456FC]/10 blur-[70px]" />
+        </div>
+        {/* Side gradient on desktop */}
         <div
-          className="absolute inset-0 bg-gradient-to-r from-[#010714] from-30% to-transparent to-62%"
+          className="absolute inset-0 hidden bg-gradient-to-r from-[#010714] from-30% to-transparent to-62% sm:block"
           aria-hidden="true"
         />
 
-        <div className="relative z-10 mx-auto flex w-full max-w-[1180px] flex-col items-start px-6 pb-2 pt-14 text-left sm:px-12" dir="ltr">
+        <div
+          className="relative z-10 mx-auto flex w-full max-w-[1180px] flex-col items-center px-6 pb-10 pt-16 text-center sm:items-start sm:px-12 sm:pb-4 sm:pt-16 sm:text-left"
+          dir="ltr"
+        >
           {/* Main Title — English brand headline per reference (two lines on desktop) */}
           <h1
             className="font-nexora text-[clamp(26px,4.3vw,54px)] font-extrabold leading-[1.26] tracking-[-0.02em] text-white"
@@ -181,8 +194,8 @@ export default async function HomePage({ params }: { params: { locale: string } 
           <p
             dir={locale === 'ar' ? 'rtl' : 'ltr'}
             className={cn(
-              'mt-2 max-w-[30rem] text-[clamp(13px,1.95vw,17px)] leading-[1.55] text-white/85',
-              locale === 'ar' ? 'text-right' : 'text-left'
+              'mt-3 max-w-[30rem] text-[clamp(13px,1.95vw,17px)] leading-[1.55] text-white/85 sm:mt-2',
+              locale === 'ar' ? 'text-center sm:text-right' : 'text-center sm:text-left'
             )}
             style={{ whiteSpace: 'pre-line' }}
           >
@@ -190,17 +203,17 @@ export default async function HomePage({ params }: { params: { locale: string } 
           </p>
 
           {/* CTA Buttons */}
-          <div className="mt-3 flex flex-wrap items-center gap-3">
+          <div className="mt-5 flex w-full flex-col items-center gap-3 sm:mt-3 sm:w-auto sm:flex-row">
             <Link
               href="/services"
-              className="inline-flex h-9 items-center gap-2 rounded-full bg-gradient-to-r from-[#8456FC] to-[#30C0F0] px-5 text-[13px] font-bold text-white transition-all hover:brightness-110"
+              className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#8456FC] to-[#30C0F0] px-5 text-[13px] font-bold text-white transition-all hover:brightness-110 sm:w-auto"
             >
               Get Started
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
             <Link
               href="/services"
-              className="inline-flex h-9 items-center rounded-full border border-white/25 bg-white/[0.04] px-5 text-[13px] font-semibold text-white transition-colors hover:bg-white/[0.09]"
+              className="inline-flex h-9 w-full items-center justify-center rounded-full border border-white/25 bg-white/[0.04] px-5 text-[13px] font-semibold text-white transition-colors hover:bg-white/[0.09] sm:w-auto"
             >
               Watch Video
             </Link>
@@ -332,7 +345,7 @@ export default async function HomePage({ params }: { params: { locale: string } 
             <Link
               key={title}
               href="/services"
-              className="group relative flex flex-col gap-4 rounded-2xl border border-border/50 bg-card p-7"
+              className="beam-border group relative flex flex-col gap-4 rounded-2xl border border-border/50 bg-card p-7"
               style={{ animationDelay: `${index * 0.1}s` }}
             >
               <span className="feature-icon flex h-14 w-14 items-center justify-center rounded-2xl text-primary">
@@ -374,7 +387,7 @@ export default async function HomePage({ params }: { params: { locale: string } 
             {steps.map(({ icon: Icon, title, desc }, index) => (
               <li
                 key={title}
-                className="relative flex flex-col items-center gap-5 rounded-2xl border border-border/50 bg-card p-8 text-center card-hover-effect z-10"
+                className="beam-border relative flex flex-col items-center gap-5 rounded-2xl border border-border/50 bg-card p-8 text-center card-hover-effect z-10"
               >
                 {/* Step Number */}
                 <div className="absolute -top-3 -start-3 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-white text-sm font-bold shadow-glow">
@@ -443,7 +456,7 @@ export default async function HomePage({ params }: { params: { locale: string } 
                 <Link
                   key={category.id}
                   href={`/services?category=${category.slug}`}
-                  className="group flex items-center gap-5 rounded-2xl border border-border/50 bg-card p-6 card-hover-effect overflow-hidden"
+                  className="beam-border group flex items-center gap-5 rounded-2xl border border-border/50 bg-card p-6 card-hover-effect overflow-hidden"
                   style={{ animationDelay: `${index * 0.08}s` }}
                 >
                   <span className="feature-icon flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-primary">
@@ -482,7 +495,7 @@ export default async function HomePage({ params }: { params: { locale: string } 
           {whyItems.map(({ icon: Icon, title, desc }, index) => (
             <div
               key={title}
-              className="group relative flex flex-col gap-5 rounded-2xl border border-border/50 bg-card p-7 card-hover-effect overflow-hidden"
+              className="beam-border group relative flex flex-col gap-5 rounded-2xl border border-border/50 bg-card p-7 card-hover-effect overflow-hidden"
               style={{ animationDelay: `${index * 0.1}s` }}
             >
               <span className="feature-icon flex h-14 w-14 items-center justify-center rounded-2xl text-primary">

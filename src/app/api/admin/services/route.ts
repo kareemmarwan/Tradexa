@@ -73,6 +73,65 @@ export async function POST(request: NextRequest) {
   return NextResponse.json({ id: service.id });
 }
 
+const toggleSchema = z
+  .object({
+    id: z.string().uuid(),
+    isActive: z.boolean().optional(),
+    isFeatured: z.boolean().optional(),
+  })
+  .refine((data) => data.isActive !== undefined || data.isFeatured !== undefined, {
+    message: 'nothing_to_toggle',
+  });
+
+export async function PUT(request: NextRequest) {
+  const guard = await guardAdminApi(request, 'service');
+  if (!guard.ok) return guard.response;
+
+  const body = await request.json().catch(() => null);
+  const parsed = toggleSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'invalid_input', issues: parsed.error.issues }, { status: 400 });
+  }
+
+  const patch: Record<string, boolean> = {};
+  if (parsed.data.isActive !== undefined) patch.is_active = parsed.data.isActive;
+  if (parsed.data.isFeatured !== undefined) patch.is_featured = parsed.data.isFeatured;
+
+  const admin = createAdminClient();
+  const { error } = await admin.from('services').update(patch).eq('id', parsed.data.id);
+
+  if (error) {
+    console.error('[admin/services] toggle failed', error);
+    return NextResponse.json({ error: 'db_error' }, { status: 500 });
+  }
+
+  return NextResponse.json({ ok: true });
+}
+
+export async function DELETE(request: NextRequest) {
+  const guard = await guardAdminApi(request, 'service');
+  if (!guard.ok) return guard.response;
+
+  const body = await request.json().catch(() => null);
+  const parsed = z.object({ id: z.string().uuid() }).safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'invalid_input', issues: parsed.error.issues }, { status: 400 });
+  }
+
+  const admin = createAdminClient();
+
+  // Remove add-ons explicitly (they also cascade, but stay safe) then the service.
+  await admin.from('service_addons').delete().eq('service_id', parsed.data.id);
+  const { error } = await admin.from('services').delete().eq('id', parsed.data.id);
+
+  if (error) {
+    console.error('[admin/services] delete failed', error);
+    return NextResponse.json({ error: 'db_error' }, { status: 500 });
+  }
+
+  return NextResponse.json({ ok: true });
+}
+
 export async function PATCH(request: NextRequest) {
   const guard = await guardAdminApi(request, 'service');
   if (!guard.ok) return guard.response;
@@ -155,6 +214,21 @@ export async function PATCH(request: NextRequest) {
 
   if (deletedIds.length > 0) {
     await admin.from('service_addons').delete().in('id', deletedIds);
+  }
+
+  // The form removes add-ons from the payload without flagging them as deleted,
+  // so also drop any DB rows belonging to this service that are no longer present.
+  const keptIds = new Set(existingAddons.map((a) => a.id!));
+  const { data: currentAddons } = await admin
+    .from('service_addons')
+    .select('id')
+    .eq('service_id', input.id);
+  const staleIds = (currentAddons ?? [])
+    .map((row) => row.id as string)
+    .filter((id) => !keptIds.has(id));
+
+  if (staleIds.length > 0) {
+    await admin.from('service_addons').delete().in('id', staleIds);
   }
 
   return NextResponse.json({ ok: true });

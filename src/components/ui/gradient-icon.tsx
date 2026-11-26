@@ -2,28 +2,20 @@ import * as React from 'react';
 import type { LucideIcon } from 'lucide-react';
 
 /**
- * NEXORA gradient icon system.
+ * Brand gradient icon system.
  *
- * A single brand gradient (purple -> blue -> cyan, top-left -> bottom-right)
- * is defined once as an SVG <linearGradient> sprite and injected at the root
- * layout. Every lucide icon is recolored via CSS `stroke: url(#id)` (see
- * globals.css). Because the gradient uses objectBoundingBox units with
- * percentage coordinates, this ONE definition scales to the bounding box of
- * every referencing icon — no per-instance ids are needed (per-instance defs
- * would duplicate identical markup for every icon on the page).
- *
- * The <GradientIcon /> wrapper is available for explicit per-usage control
- * (e.g. dynamic icon components) that must render the gradient stroke even
- * outside the global CSS scope.
+ * A single gold brand gradient is defined once as an SVG <linearGradient>
+ * sprite and injected at the root layout. Every lucide icon is recolored
+ * via CSS `stroke: url(#id)` (see globals.css).
  */
 
-export const NEXORA_ICON_GRADIENT_ID = 'nexora-icon-gradient';
+export const BRAND_ICON_GRADIENT_ID = 'brand-icon-gradient';
 
 /** Brand gradient stops (top-left -> bottom-right). */
-export const NEXORA_ICON_GRADIENT = {
-  from: '#8B5CF6',
-  mid: '#5B7CFA',
-  to: '#00D4F5',
+export const BRAND_ICON_GRADIENT = {
+  from: '#E9C97D',
+  mid: '#C9A24B',
+  to: '#A87E2C',
 } as const;
 
 /**
@@ -41,15 +33,15 @@ export function GradientIconDefs() {
     >
       <defs>
         <linearGradient
-          id={NEXORA_ICON_GRADIENT_ID}
+          id={BRAND_ICON_GRADIENT_ID}
           x1="0%"
           y1="0%"
           x2="100%"
           y2="100%"
         >
-          <stop offset="0%" stopColor={NEXORA_ICON_GRADIENT.from} />
-          <stop offset="50%" stopColor={NEXORA_ICON_GRADIENT.mid} />
-          <stop offset="100%" stopColor={NEXORA_ICON_GRADIENT.to} />
+          <stop offset="0%" stopColor={BRAND_ICON_GRADIENT.from} />
+          <stop offset="50%" stopColor={BRAND_ICON_GRADIENT.mid} />
+          <stop offset="100%" stopColor={BRAND_ICON_GRADIENT.to} />
         </linearGradient>
       </defs>
     </svg>
@@ -67,5 +59,5 @@ export interface GradientIconProps extends React.SVGProps<SVGSVGElement> {
  * strokeWidth, line caps and alignment (all props pass through).
  */
 export function GradientIcon({ icon: Icon, ...props }: GradientIconProps) {
-  return <Icon stroke={`url(#${NEXORA_ICON_GRADIENT_ID})`} {...props} />;
+  return <Icon stroke={`url(#${BRAND_ICON_GRADIENT_ID})`} {...props} />;
 }

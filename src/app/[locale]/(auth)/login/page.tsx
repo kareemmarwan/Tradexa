@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useSearchParams } from 'next/navigation';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
@@ -13,11 +13,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert } from '@/components/ui/alert';
 import { createClient } from '@/lib/supabase/client';
+import { mapAuthError } from '@/lib/auth-errors';
 import { createAuthSchemas, type LoginInput } from '@/lib/validation';
 
 export default function LoginPage() {
   const t = useTranslations();
-  const locale = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [serverError, setServerError] = React.useState<string | null>(null);
@@ -41,24 +41,13 @@ export default function LoginPage() {
     });
 
     if (error) {
-      setServerError(error.message);
+      setServerError(mapAuthError(error.message));
       return;
     }
 
-    toast.success(t('auth.welcomeBack', { name: values.email }));
+    toast.success(t('auth.welcomeBack'));
     router.push((nextPath as '/' | undefined) ?? '/');
     router.refresh();
-  }
-
-  async function handleGoogle() {
-    const supabase = createClient();
-    const origin = window.location.origin;
-    const localizedNext = nextPath ? `/${locale}${nextPath === '/' ? '' : nextPath}` : `/${locale}`;
-    const redirectTo = `${origin}${localizedNext}`;
-    await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo },
-    });
   }
 
   return (
@@ -129,22 +118,6 @@ export default function LoginPage() {
             {t('auth.loginCta')}
           </Button>
         </form>
-
-        <div className="my-5 flex items-center gap-3">
-          <div className="h-px flex-1 bg-border" />
-          <span className="text-xs text-muted-foreground">{t('auth.orDivider')}</span>
-          <div className="h-px flex-1 bg-border" />
-        </div>
-
-        <Button variant="outline" className="w-full" onClick={handleGoogle} type="button">
-          <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill="currentColor"
-              d="M21.35 11.1h-9.17v2.98h5.27c-.23 1.38-1.65 4.05-5.27 4.05-3.17 0-5.76-2.62-5.76-5.85s2.59-5.85 5.76-5.85c1.8 0 3.01.77 3.7 1.43l2.52-2.43C16.79 3.9 14.68 3 12.18 3 7.03 3 2.86 7.17 2.86 12.28s4.17 9.28 9.32 9.28c5.38 0 8.95-3.78 8.95-9.1 0-.61-.07-1.07-.18-1.36Z"
-            />
-          </svg>
-          {t('auth.googleCta')}
-        </Button>
 
         <p className="mt-6 text-center text-sm text-muted-foreground">
           {t('auth.noAccount')}{' '}

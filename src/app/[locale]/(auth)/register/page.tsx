@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert } from '@/components/ui/alert';
 import { createClient } from '@/lib/supabase/client';
+import { mapAuthError } from '@/lib/auth-errors';
 import { createAuthSchemas, type RegisterInput } from '@/lib/validation';
 
 export default function RegisterPage() {
@@ -50,7 +51,7 @@ export default function RegisterPage() {
     });
 
     if (error) {
-      setServerError(error.message);
+      setServerError(mapAuthError(error.message));
       return;
     }
 
@@ -59,7 +60,7 @@ export default function RegisterPage() {
       return;
     }
 
-    toast.success(t('auth.welcomeBack', { name: values.fullName }));
+    toast.success(t('auth.registered'));
     router.push('/');
     router.refresh();
   }
@@ -130,7 +131,7 @@ export default function RegisterPage() {
           </div>
 
           <div>
-            <Label htmlFor="businessName">{t('auth.businessNameOptional')}</Label>
+            <Label htmlFor="businessName">{t('auth.businessName')}</Label>
             <Input
               id="businessName"
               autoComplete="organization"

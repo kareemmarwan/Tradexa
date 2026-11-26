@@ -1,41 +1,32 @@
 import * as React from 'react';
+import { BRAND } from '@/config/brand';
 import { cn } from '@/lib/utils/cn';
 
 /**
- * NEXORA brand assets.
- *
- * The official logo asset is not present in this repository yet. The geometric
- * ribbon "N" mark below is a faithful vector implementation of the approved
- * logo direction (cyan → blue → purple gradient ribbon) used as a stand-in.
- *
- * When the official asset is available, drop it in at:
- *   - public/brand/nexora-logo.svg       (full lockup: mark + wordmark + tagline)
- *   - public/brand/nexora-logo-dark.svg  (light-on-dark variant)
- *   - public/brand/nexora-mark.svg       (icon-only mark)
- * then simplify these components to render the official files instead.
+ * Brand identity components. The mark is a pure-SVG geometric "T"
+ * with a gold gradient on navy — no raster assets required.
  */
 
-const GRADIENT_ID = 'nexora-brand-gradient';
+const GRADIENT_ID = 'brand-logo-gradient';
 
 function GradientDefs() {
   return (
     <defs>
       <linearGradient id={GRADIENT_ID} x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stopColor="#30C0F0" />
-        <stop offset="50%" stopColor="#6090F0" />
-        <stop offset="100%" stopColor="#9048F0" />
+        <stop offset="0%" stopColor="#E9C97D" />
+        <stop offset="55%" stopColor="#C9A24B" />
+        <stop offset="100%" stopColor="#A87E2C" />
       </linearGradient>
     </defs>
   );
 }
 
 export interface LogoMarkProps extends React.SVGProps<SVGSVGElement> {
-  /** Accessible label. Pass null when the mark is purely decorative. */
   title?: string | null;
 }
 
-/** Compact icon-only logo: geometric ribbon-inspired N. */
-export function LogoMark({ title = 'NEXORA', className, ...props }: LogoMarkProps) {
+/** Icon-only mark: gold geometric T. */
+export function LogoMark({ title = BRAND.name, className, ...props }: LogoMarkProps) {
   return (
     <svg
       viewBox="0 0 32 32"
@@ -46,8 +37,20 @@ export function LogoMark({ title = 'NEXORA', className, ...props }: LogoMarkProp
       {...props}
     >
       <GradientDefs />
+      <rect x="2.5" y="2.5" width="27" height="27" rx="7" fill="#0A1128" />
+      <rect
+        x="2.5"
+        y="2.5"
+        width="27"
+        height="27"
+        rx="7"
+        fill="none"
+        stroke={`url(#${GRADIENT_ID})`}
+        strokeOpacity="0.55"
+        strokeWidth="1.4"
+      />
       <path
-        d="M7 27V5h4.6l13.4 15.2V5H29v22h-4.6L11 11.8V27H7z"
+        d="M7.5 10.2h17v3.4h-6.7V25h-3.6V13.6H7.5z"
         fill={`url(#${GRADIENT_ID})`}
       />
     </svg>
@@ -55,12 +58,10 @@ export function LogoMark({ title = 'NEXORA', className, ...props }: LogoMarkProp
 }
 
 export interface LogoProps {
-  /** Renders light text for use on dark surfaces. */
   tone?: 'onDark' | 'onLight';
   showTagline?: boolean;
   size?: 'sm' | 'md' | 'lg';
   className?: string;
-  /** Hide the wordmark and render only the mark. */
   markOnly?: boolean;
 }
 
@@ -76,7 +77,7 @@ const wordSizes = {
   lg: 'text-[28px]',
 } as const;
 
-/** Full brand lockup: mark + NEXORA wordmark (+ optional tagline). */
+/** Full lockup: mark + wordmark (+ optional tagline). */
 export function Logo({
   tone = 'onDark',
   showTagline = false,
@@ -100,17 +101,16 @@ export function Logo({
               textClass
             )}
           >
-            NEXORA
+            {BRAND.name}
           </span>
           {showTagline && (
             <span
-              dir="ltr"
               className={cn(
-                'mt-1 text-[10px] font-medium uppercase tracking-[2px] leading-none',
+                'mt-1 text-[10px] font-medium tracking-[2px] leading-none',
                 taglineClass
               )}
             >
-              AI Automation
+              {BRAND.taglineAr}
             </span>
           )}
         </span>

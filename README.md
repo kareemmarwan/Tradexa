@@ -1,38 +1,62 @@
-# AI Services Store — Setup Guide
+# Tradexa — منصة إدارة حسابات التداول
 
-A bilingual (Arabic/English) productized-services website that sells AI agents, WhatsApp bots, workflow automation and related services with fixed prices and fixed delivery times.
+منصة ثنائية اللغة (عربي/إنجليزي) لإدارة حسابات التداول المُدارة: العميل يطلب خطة إدارة، ويُنشئ له حساب تداول، ويتابع الأداء (اللقطات اليومية، الصفقات، السجل المالي) ويطلب السحوبات — مع لوحة إدارة كاملة تعمل من دون لمس الكود.
 
-## Tech Stack
+## التقنيات
 
 - **Next.js 14** (App Router) + TypeScript (strict)
-- **TailwindCSS** with CSS logical properties
-- **Supabase** — Postgres, Auth, Storage, Row Level Security
-- **next-intl** — i18n with `ar` (default) and `en`
-- **Zustand** — cart state with `persist`
-- **Stripe Checkout** — optional online payments
-- **Resend** — optional transactional emails
+- **TailwindCSS** مع خصائص CSS منطقية (RTL/LTR)
+- **Supabase** — Postgres + Auth + Storage + RLS
+- **next-intl** — ترجمة مع `ar` (الافتراضية) و`en`
+- **react-hook-form + zod** — التحقق من النماذج (مشترك بين العميل والخادم)
+- **Playwright / Vitest** — اختبارات e2e / وحدات
 
----
+## البنية
 
-## Step-by-step setup
+```
+src/
+  app/[locale]/
+    (public)/        الصفحة الرئيسية + الصفحات القانونية
+    (auth)/          تسجيل الدخول/الإنشاء/استعادة كلمة المرور
+    (customer)/      لوحة العميل (الحسابات، الأداء، المالية، السحوبات، الدعم…)
+    admin/           لوحة الإدارة الكاملة (14 صفحة)
+  app/api/           26 مسار API (zod + rate-limit + حماية أدمن + audit)
+  components/        مكونات الواجهة (ui / admin / dashboard / landing…)
+  lib/
+    data/            طبقة قراءة البيانات (Supabase)
+    finance/         دوال مالية مركزية (المصدر الوحيد للحقيقة)
+    validation/      مخططات zod (auth + منصة التداول + admin)
+    supabase/        عملاء Supabase (server / public / admin service-role)
+    auth/            جلسة المستخدم (requireUser / requireAdmin)
+  messages/          ترجمات ar/en (تحقق: node scripts/check-msg-keys.js)
+supabase/
+  ALL-IN-ONE.sql     كل الجداول + RLS + التخزين في ملف واحد (نواة المنصة + 0004–0007)
+  migrations/        ترحيلات مرقّمة (0004–0008 — 0008 يسقط مخطط المتجر القديم)
+  archive/           أرشيف تاريخي لترحيلات المتجر القديم (0001–0003)
+```
 
-### 1. Create a Supabase project
+## التشغيل
 
-Go to [supabase.com](https://supabase.com), create a project and note:
+### 1. قاعدة البيانات (Supabase)
 
-- `Project URL` → `NEXT_PUBLIC_SUPABASE_URL`
-- `anon public` key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `service_role` key (under Settings → API) → `SUPABASE_SERVICE_ROLE_KEY`
+1. أنشئ مشروع Supabase جديد.
+2. من SQL Editor شغّل `supabase/ALL-IN-ONE.sql` (أو الترحيلات بالترتيب `0004` → `0008` للمشاريع الجديدة؛ ترحيلات المتجر القديم `0001–0003` محفوظة في `supabase/archive/`).
+3. لبيانات تجريبية: `supabase/seed_dev.sql`.
 
-### 2. Run the database migration
+### 2. متغيرات البيئة
 
-Open the Supabase **SQL Editor**, paste the contents of `supabase/migrations/0001_init.sql` and run it.
+انسخ `.env.example` إلى `.env.local` واملأ القيم:
 
-Then paste `supabase/seed.sql` and run it to insert the demo categories, services, add-ons and payment methods.
+```
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+```
 
-### 3. Create the first admin
+### 3. أول مدير
 
-After you register your first user through the app, run in the SQL Editor:
+بعد تسجيل أول مستخدم من التطبيق، من SQL Editor:
 
 ```sql
 update public.profiles
@@ -40,94 +64,29 @@ set role = 'admin'
 where id = (select id from auth.users where email = 'you@example.com');
 ```
 
-Replace `you@example.com` with the email you used to register.
-
-### 4. Configure environment variables
-
-Copy `.env.example` to `.env.local` and fill in:
+### 4. أوامر التطوير
 
 ```bash
-NEXT_PUBLIC_SITE_URL=http://localhost:3000
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
-SUPABASE_SERVICE_ROLE_KEY=eyJ...
-
-# Optional — online payments (Stripe)
-STRIPE_SECRET_KEY=sk_test_...
-STRIPE_WEBHOOK_SECRET=whsec_...
-
-# Optional — transactional emails (Resend)
-RESEND_API_KEY=re_...
-EMAIL_FROM=noreply@yourdomain.com
+npm run dev          # خادم التطوير (يستخدم .next-dev)
+npm run build        # بناء الإنتاج
+npm run start        # تشغيل الإنتاج
+npm run lint         # ESLint
+npm run typecheck    # tsc --noEmit
+npm test             # اختبارات vitest
+npm run test:e2e     # اختبارات Playwright (يتطلب خادماً على :3000)
 ```
 
-If `STRIPE_SECRET_KEY` is not set, the online payment option is automatically hidden and manual payment works.
+## ملاحظات معمارية
 
-If `RESEND_API_KEY` is not set, emails are skipped silently.
+- **السجل المالي ثابت (append-only)**: التصحيح بقيود عكسية فقط — محمي في DB وفي الـ API.
+- **آلات الحالة** (السحوبات/الاشتراكات) منعكسة في `src/lib/finance/index.ts` ومحمية بـ triggers في قاعدة البيانات.
+- **كل كتابات الإدارة** تمر عبر `getApiAdmin()` (الدور من `profiles`، لا من metadata) وتُسجَّل في `audit_logs`.
+- **بيانات الأداء يدوية**: اللقطات والصفقات يدخلها فريق الإدارة؛ لا يوجد اتصال بوسيط تداول.
+- **لا بوابة دفع**: الرسوم والسحوبات تُدار خارج المنصة وتُسجَّل يدوياً في السجل المالي.
+- **صفحات قانونية (الخصوصية/الشروط/المخاطر)** مسودات تحتاج مراجعة قانونية قبل الإطلاق.
 
-### 5. Install dependencies and run
+## التوثيق المرتبط
 
-```bash
-npm install
-npm run dev
-```
-
-Open `http://localhost:3000/ar` (Arabic, RTL) or `http://localhost:3000/en` (English, LTR).
-
-### 6. Stripe webhook (optional)
-
-Install the [Stripe CLI](https://stripe.com/docs/stripe-cli) and forward webhooks:
-
-```bash
-stripe listen --forward-to localhost:3000/api/stripe/webhook
-```
-
-Copy the webhook signing secret to `STRIPE_WEBHOOK_SECRET` in `.env.local`.
-
-### 7. Deploy to Vercel (optional)
-
-1. Push the repo to GitHub.
-2. Import in [vercel.com](https://vercel.com).
-3. Set the environment variables in the Vercel dashboard.
-4. Deploy. The app builds with `npm run build`.
-
----
-
-## Scripts
-
-| Command             | Description                         |
-| ------------------- | ----------------------------------- |
-| `npm run dev`       | Start dev server                    |
-| `npm run build`     | Production build                    |
-| `npm run lint`      | ESLint check                        |
-| `npm run typecheck` | TypeScript type check               |
-| `npm test`          | Run unit tests (vitest)             |
-| `npm run test:e2e`  | Run Playwright smoke tests (needs running server) |
-
----
-
-## Project structure
-
-```
-messages/          ar.json, en.json — all UI strings
-supabase/          SQL migration + seed
-src/
-  app/[locale]/    Next.js App Router pages
-  components/      ui/, layout/, services/, cart/, orders/, admin/
-  lib/             supabase, stripe, pricing, validation, email, utils
-  store/           Zustand cart store
-  types/           Database TypeScript types
-tests/             Unit tests (vitest) + e2e (Playwright)
-```
-
----
-
-## What needs your input before launch
-
-See the **final checklist** printed at the end of the build, or check `DECISIONS.md`.
-
----
-
-## License
-
-Private — all rights reserved.
+- `supabase/README.md` — مخطط قاعدة البيانات والترحيلات.
+- `DECISIONS.md` — القرارات المعمارية والافتراضات.
+- `NEW_REPO_SETUP.md` — إعداد مستودع Git جديد بعد إغلاق المشروع القديم.

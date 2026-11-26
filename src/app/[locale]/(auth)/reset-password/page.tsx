@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert } from '@/components/ui/alert';
 import { createClient } from '@/lib/supabase/client';
+import { mapAuthError } from '@/lib/auth-errors';
 import { createAuthSchemas, type ResetPasswordInput } from '@/lib/validation';
 
 export default function ResetPasswordPage() {
@@ -31,11 +32,11 @@ export default function ResetPasswordPage() {
     const supabase = createClient();
     const { error } = await supabase.auth.updateUser({ password: values.password });
     if (error) {
-      setServerError(error.message);
+      setServerError(mapAuthError(error.message));
       return;
     }
     setDone(true);
-    toast.success(t('auth.passwordUpdated'));
+    toast.success(t('auth.resetDone'));
     setTimeout(() => {
       router.push('/login');
     }, 1500);
@@ -45,7 +46,7 @@ export default function ResetPasswordPage() {
     <Card>
       <CardHeader>
         <CardTitle>{t('auth.resetTitle')}</CardTitle>
-        <CardDescription>{t('auth.newPassword')}</CardDescription>
+        <CardDescription>{t('auth.resetSubtitle')}</CardDescription>
       </CardHeader>
       <CardContent>
         {serverError && (
@@ -55,14 +56,14 @@ export default function ResetPasswordPage() {
         )}
         {done && (
           <div className="mb-4">
-            <Alert variant="success">{t('auth.passwordUpdated')}</Alert>
+            <Alert variant="success">{t('auth.resetDone')}</Alert>
           </div>
         )}
 
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
           <div>
             <Label htmlFor="password" required>
-              {t('auth.newPassword')}
+              {t('account.newPassword')}
             </Label>
             <Input
               id="password"
@@ -99,7 +100,7 @@ export default function ResetPasswordPage() {
           </div>
 
           <Button type="submit" loading={form.formState.isSubmitting} className="w-full">
-            {t('auth.updatePasswordCta')}
+            {t('account.changePassword')}
           </Button>
         </form>
       </CardContent>

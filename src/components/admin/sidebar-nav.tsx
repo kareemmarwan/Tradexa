@@ -3,15 +3,19 @@
 import { useTranslations } from 'next-intl';
 import {
   LayoutDashboard,
-  Package,
+  Inbox,
+  BadgeCheck,
   Layers,
-  Tag,
-  CreditCard,
   Users,
+  Briefcase,
+  Activity,
+  Wallet,
+  HandCoins,
   FileText,
-  Newspaper,
-  BookOpen,
-  ImageIcon,
+  Star,
+  Headphones,
+  Settings,
+  ScrollText,
   type LucideIcon,
 } from 'lucide-react';
 import { Link, usePathname } from '@/i18n/navigation';
@@ -35,29 +39,40 @@ export function useAdminNavGroups(): NavGroup[] {
 
   return [
     {
-      items: [{ href: '/admin', label: t('dashboard'), icon: LayoutDashboard, exact: true }],
+      items: [{ href: '/admin', label: t('nav.overview'), icon: LayoutDashboard, exact: true }],
     },
     {
-      label: t('groupStore'),
+      label: t('nav.requests'),
       items: [
-        { href: '/admin/orders', label: t('orders'), icon: Package },
-        { href: '/admin/services', label: t('services'), icon: Layers },
-        { href: '/admin/categories', label: t('categories'), icon: Tag },
-        { href: '/admin/payment-methods', label: t('paymentMethods'), icon: CreditCard },
+        { href: '/admin/requests', label: t('nav.requests'), icon: Inbox },
+        { href: '/admin/subscriptions', label: t('nav.subscriptions'), icon: BadgeCheck },
+        { href: '/admin/plans', label: t('nav.plans'), icon: Layers },
       ],
     },
     {
-      label: t('groupContent'),
+      label: t('nav.clients'),
       items: [
-        { href: '/admin/blog', label: t('blog'), icon: Newspaper },
-        { href: '/admin/docs', label: t('docs'), icon: BookOpen },
-        { href: '/admin/content', label: t('content'), icon: FileText },
-        { href: '/admin/media', label: t('mediaNav'), icon: ImageIcon },
+        { href: '/admin/clients', label: t('nav.clients'), icon: Users },
+        { href: '/admin/accounts', label: t('nav.accounts'), icon: Briefcase },
+        { href: '/admin/performance', label: t('nav.performance'), icon: Activity },
+        { href: '/admin/reports', label: t('nav.reports'), icon: FileText },
       ],
     },
     {
-      label: t('groupUsers'),
-      items: [{ href: '/admin/customers', label: t('customers.title'), icon: Users }],
+      label: t('nav.finance'),
+      items: [
+        { href: '/admin/finance', label: t('nav.finance'), icon: Wallet },
+        { href: '/admin/withdrawals', label: t('nav.withdrawals'), icon: HandCoins },
+      ],
+    },
+    {
+      label: t('nav.reviews'),
+      items: [
+        { href: '/admin/reviews', label: t('nav.reviews'), icon: Star },
+        { href: '/admin/support', label: t('nav.support'), icon: Headphones },
+        { href: '/admin/settings', label: t('nav.settings'), icon: Settings },
+        { href: '/admin/audit', label: t('nav.audit'), icon: ScrollText },
+      ],
     },
   ];
 }
@@ -68,7 +83,7 @@ export function AdminSidebarNav() {
   const groups = useAdminNavGroups();
 
   return (
-    <nav aria-label={t('title')} className="flex flex-col gap-5">
+    <nav aria-label={t('nav.overview')} className="flex flex-col gap-5">
       {groups.map((group, gi) => (
         <div key={gi} className="flex flex-col gap-1">
           {group.label && (
@@ -84,13 +99,13 @@ export function AdminSidebarNav() {
                 href={item.href as '/admin'}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'flex items-center gap-2 truncate rounded-xl border px-2.5 py-2 text-[13px] font-medium transition-all duration-200',
+                  'flex items-center gap-1.5 truncate rounded-lg border px-2 py-1.5 text-[13px] font-medium transition-all duration-200',
                   active
                     ? 'border-primary/30 bg-primary/10 text-primary shadow-glow-sm'
                     : 'border-transparent text-muted-foreground hover:border-border hover:bg-card hover:text-foreground'
                 )}
               >
-                <item.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <item.icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span className="truncate">{item.label}</span>
               </Link>
             );

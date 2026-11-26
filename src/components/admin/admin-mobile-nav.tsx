@@ -4,9 +4,8 @@ import * as React from 'react';
 import { useTranslations } from 'next-intl';
 import { usePathname, useRouter, Link } from '@/i18n/navigation';
 import { Menu, X, LogOut, ChevronRight, Globe } from 'lucide-react';
-import Image from 'next/image';
 import { toast } from 'sonner';
-import logoImg from '@/app/logo.png';
+import { Logo } from '@/components/brand/logo';
 import { useAdminNavGroups } from '@/components/admin/sidebar-nav';
 import { LanguageSwitcher } from '@/components/layout/language-switcher';
 import { ThemeToggle } from '@/components/layout/theme';
@@ -25,7 +24,6 @@ export interface AdminMobileNavUser {
  * The desktop sidebar in admin/layout.tsx takes over from lg up.
  */
 export function AdminMobileNav({ email, fullName }: AdminMobileNavUser) {
-  const t = useTranslations('admin');
   const tNav = useTranslations('nav');
   const router = useRouter();
   const pathname = usePathname();
@@ -82,18 +80,13 @@ export function AdminMobileNav({ email, fullName }: AdminMobileNavUser) {
             <Menu className="icon-solid h-5 w-5" />
           </button>
           <Link href="/admin" className="group flex min-w-0 items-center gap-2">
-            <Image
-              src={logoImg}
-              alt="NEXORA"
-              priority
-              className="h-6 w-auto shrink-0 object-contain transition-transform duration-300 group-hover:scale-105"
-            />
-            <span dir="ltr" className="truncate font-nexora text-[14px] font-extrabold leading-none tracking-[1.5px] text-white">
-              NEXORA
+            <Logo tone="onDark" size="sm" markOnly />
+            <span dir="ltr" className="truncate font-brand text-[14px] font-bold leading-none tracking-[1px] text-white">
+              TRADEXA
             </span>
           </Link>
           <span className="mx-1 h-5 w-px shrink-0 bg-white/[0.08]" aria-hidden="true" />
-          <span className="truncate text-[13px] font-semibold text-white/60">{t('title')}</span>
+          <span className="truncate text-[13px] font-semibold text-white/60">{tNav('admin')}</span>
         </div>
       </div>
 
@@ -111,7 +104,7 @@ export function AdminMobileNav({ email, fullName }: AdminMobileNavUser) {
       <aside
         role="dialog"
         aria-modal="true"
-        aria-label={t('title')}
+        aria-label={tNav('admin')}
         className={cn(
           'fixed inset-y-0 start-0 z-50 flex w-[300px] max-w-[86vw] flex-col overflow-y-auto border-e border-white/[0.08] bg-navy/95 shadow-2xl backdrop-blur-xl transition-transform duration-300 ease-out lg:hidden',
           open ? 'translate-x-0' : 'ltr:-translate-x-full rtl:translate-x-full'
@@ -119,16 +112,16 @@ export function AdminMobileNav({ email, fullName }: AdminMobileNavUser) {
       >
         {/* Glow accent along the opening edge */}
         <div
-          className="pointer-events-none absolute inset-y-0 end-0 w-px bg-gradient-to-b from-transparent via-[#8456FC]/70 to-transparent"
+          className="pointer-events-none absolute inset-y-0 end-0 w-px bg-gradient-to-b from-transparent via-[#C9A24B]/70 to-transparent"
           aria-hidden="true"
         />
 
         {/* Drawer header — brand + close */}
         <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-white/[0.06] px-4">
           <Link href="/admin" className="flex items-center gap-2">
-            <Image src={logoImg} alt="NEXORA" className="h-6 w-auto object-contain" />
-            <span dir="ltr" className="font-nexora text-[14px] font-extrabold leading-none tracking-[1.5px] text-white">
-              NEXORA
+            <Logo tone="onDark" size="sm" markOnly />
+            <span dir="ltr" className="font-brand text-[14px] font-bold leading-none tracking-[1px] text-white">
+              TRADEXA
             </span>
           </Link>
           <button
@@ -150,7 +143,7 @@ export function AdminMobileNav({ email, fullName }: AdminMobileNavUser) {
             )}
             style={open ? { animationDelay: '40ms' } : undefined}
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#8456FC] to-[#30C0F0] shadow-glow-sm">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#C9A24B] to-[#E9C97D] shadow-glow-sm">
               <span className="text-sm font-bold text-white">
                 {(fullName ?? email ?? 'A').charAt(0).toUpperCase()}
               </span>
@@ -192,7 +185,7 @@ export function AdminMobileNav({ email, fullName }: AdminMobileNavUser) {
                     className={cn(
                       'relative flex min-h-[48px] items-center gap-3.5 overflow-hidden rounded-xl px-3.5 text-[15px] font-medium transition-colors duration-200',
                       active
-                        ? 'bg-gradient-to-r from-[#8456FC]/25 via-[#30C0F0]/10 to-transparent text-white'
+                        ? 'bg-gradient-to-r from-[#C9A24B]/25 via-[#E9C97D]/10 to-transparent text-white'
                         : 'text-white/60 hover:bg-white/[0.05] hover:text-white',
                       open && 'animate-fade-up opacity-0'
                     )}
@@ -200,7 +193,7 @@ export function AdminMobileNav({ email, fullName }: AdminMobileNavUser) {
                   >
                     {active && (
                       <span
-                        className="absolute inset-y-2 start-0 w-[3px] rounded-full bg-gradient-to-b from-[#8456FC] to-[#30C0F0]"
+                        className="absolute inset-y-2 start-0 w-[3px] rounded-full bg-gradient-to-b from-[#C9A24B] to-[#E9C97D]"
                         aria-hidden="true"
                       />
                     )}
@@ -250,7 +243,7 @@ export function AdminMobileNav({ email, fullName }: AdminMobileNavUser) {
             style={open ? { animationDelay: `${130 + itemIndex * 45}ms` } : undefined}
           >
             <Globe className="h-4 w-4" aria-hidden="true" />
-            {t('viewSite')}
+            {tNav('dashboard')}
           </Link>
         </div>
       </aside>

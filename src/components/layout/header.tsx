@@ -8,14 +8,12 @@ import {
   X,
   LogOut,
   LayoutDashboard,
-  Package,
   Settings,
-  ShoppingCart,
+  Briefcase,
   Home,
-  Sparkles,
-  Info,
-  BadgePercent,
-  Newspaper,
+  TrendingUp,
+  Layers,
+  HelpCircle,
   ChevronRight,
   ArrowLeft,
   ArrowRight,
@@ -23,9 +21,7 @@ import {
 import { toast } from 'sonner';
 import { LanguageSwitcher } from '@/components/layout/language-switcher';
 import { ThemeToggle } from '@/components/layout/theme';
-import Image from 'next/image';
-import logoImg from '@/app/logo.png';
-import { useCartStore } from '@/store/cart';
+import { Logo } from '@/components/brand/logo';
 import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils/cn';
 
@@ -43,7 +39,6 @@ export function Header({ user }: { user: HeaderUser | null }) {
   const Arrow = locale === 'ar' ? ArrowLeft : ArrowRight;
   const router = useRouter();
   const pathname = usePathname();
-  const itemCount = useCartStore((s) => s.items.reduce((sum, i) => sum + i.quantity, 0));
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [scrolled, setScrolled] = React.useState(false);
@@ -89,29 +84,25 @@ export function Header({ user }: { user: HeaderUser | null }) {
 
   const navLinks = [
     { href: '/', label: tc('home') },
-    { href: '/services', label: tc('services') },
-    { href: '/#about', label: t('about') },
-    { href: '/#pricing', label: t('pricing') },
-    { href: '/blog', label: t('blog') ?? 'Blog' },
-    { href: '/cart', label: t('cart'), mobileOnly: true },
-    { href: '/orders', label: t('orders'), auth: true },
+    { href: '/#how', label: t('howItWorks') },
+    { href: '/#plans', label: t('plans') },
+    { href: '/#faq', label: t('faq') },
+    { href: '/dashboard', label: tc('dashboard'), auth: true },
     { href: '/admin', label: t('admin'), admin: true },
   ];
 
   const isHome = pathname === '/';
   const transparent = isHome && !scrolled;
-  /* Inside the admin dashboard the dedicated admin top bar + drawer take over
-     below lg — the public header would stack a second hamburger there. */
+  /* Inside the admin dashboard the dedicated admin top bar + drawer take
+     over below lg — the public header would stack a second hamburger there. */
   const isAdminRoute = pathname.startsWith('/admin');
 
   const mobileLinkIcons: Record<string, typeof Home> = {
     '/': Home,
-    '/services': Sparkles,
-    '/#about': Info,
-    '/#pricing': BadgePercent,
-    '/blog': Newspaper,
-    '/cart': ShoppingCart,
-    '/orders': Package,
+    '/#how': TrendingUp,
+    '/#plans': Layers,
+    '/#faq': HelpCircle,
+    '/dashboard': Briefcase,
     '/admin': LayoutDashboard,
   };
 
@@ -123,7 +114,7 @@ export function Header({ user }: { user: HeaderUser | null }) {
         isAdminRoute && 'max-lg:hidden'
       )}
     >
-      {/* Mobile Backdrop — dims the page behind the open menu */}
+      {/* Mobile Backdrop */}
       <div
         className={cn(
           'fixed inset-0 z-10 bg-black/60 backdrop-blur-sm transition-opacity duration-300 sm:hidden',
@@ -133,30 +124,29 @@ export function Header({ user }: { user: HeaderUser | null }) {
         aria-hidden="true"
       />
 
-      {/* Full-width container with max-width — direction follows <html> (rtl for ar, ltr for en) */}
       <div className="relative z-30 mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-6 px-6 sm:px-12">
         {/* Logo */}
         <Link href="/" className="group flex shrink-0 items-center gap-2">
-          <Image
-            src={logoImg}
-            alt="NEXORA"
-            priority
-            className="h-6 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
-          />
+          <Logo tone="onDark" size="sm" markOnly />
           <span
             dir="ltr"
-            className="hidden font-nexora text-[15px] font-extrabold tracking-[1.5px] leading-none text-white sm:inline"
+            className="hidden font-brand text-[15px] font-bold tracking-[1px] leading-none text-white sm:inline"
           >
-            NEXORA
+            TRADEXA
           </span>
         </Link>
 
         {/* Desktop Nav */}
         <nav aria-label={t('menu')} className="hidden items-center gap-5 sm:flex sm:ms-14">
           {navLinks
-            .filter((l) => !l.mobileOnly && (!l.auth || user) && (!l.admin || user?.role === 'admin'))
+            .filter((l) => !l.auth || user)
+            .filter((l) => !l.admin || user?.role === 'admin')
             .map((l) => {
-              const active = l.href === '/' ? pathname === '/' : pathname.startsWith(l.href);
+              const active = l.href.startsWith('/')
+                ? l.href === '/'
+                  ? pathname === '/'
+                  : pathname.startsWith(l.href)
+                : false;
               return (
                 <Link
                   key={l.href}
@@ -175,30 +165,11 @@ export function Header({ user }: { user: HeaderUser | null }) {
 
         {/* Right Controls */}
         <div className="flex items-center gap-2 sm:ms-auto">
-          {/* Utilities (language, theme, cart, account) */}
           <div className="hidden items-center gap-2 md:flex">
             <LanguageSwitcher tone="onDark" />
-
             <ThemeToggle tone="onDark" />
-
-            {/* Divider */}
             <div className="mx-1 h-5 w-px bg-white/[0.08]" />
 
-            {/* Cart */}
-            <Link
-              href="/cart"
-              className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg text-white/50 hover:text-white hover:bg-white/[0.08] transition-all duration-200"
-              aria-label={`${t('cart')} (${itemCount})`}
-            >
-              <ShoppingCart className="h-[18px] w-[18px]" aria-hidden="true" />
-              {itemCount > 0 && (
-                <span className="absolute -end-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-gradient-to-r from-[#30C0F0] to-[#9048F0] px-1 text-[10px] font-bold text-white">
-                  {itemCount}
-                </span>
-              )}
-            </Link>
-
-            {/* User / Auth */}
             {user && (
               <div className="relative" ref={menuRef}>
                 <button
@@ -213,8 +184,8 @@ export function Header({ user }: { user: HeaderUser | null }) {
                       : 'text-white/60 hover:bg-white/[0.08] hover:text-white'
                   )}
                 >
-                  <div className="h-6 w-6 rounded-md bg-gradient-to-br from-primary/60 to-accent/60 flex items-center justify-center">
-                    <span className="text-[11px] font-bold text-white">
+                  <div className="flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br from-[#C9A24B] to-[#E9C97D]">
+                    <span className="text-[11px] font-bold text-navy">
                       {(user.fullName ?? user.email ?? 'U').charAt(0).toUpperCase()}
                     </span>
                   </div>
@@ -224,39 +195,39 @@ export function Header({ user }: { user: HeaderUser | null }) {
                     role="menu"
                     className="absolute end-0 mt-2 w-52 animate-fade-in-scale overflow-hidden rounded-xl border border-white/[0.08] bg-navy/95 shadow-elevated-lg backdrop-blur-xl"
                   >
-                    <div className="px-3.5 py-2.5 border-b border-white/[0.06]">
-                      <p className="text-[13px] font-medium text-white truncate">
+                    <div className="border-b border-white/[0.06] px-3.5 py-2.5">
+                      <p className="truncate text-[13px] font-medium text-white">
                         {user.fullName ?? user.email}
                       </p>
-                      <p className="text-[11px] text-white/40 mt-0.5">
-                        {user.role === 'admin' ? 'Admin' : 'Customer'}
+                      <p className="mt-0.5 text-[11px] text-white/40">
+                        {user.role === 'admin' ? tc('admin') : tc('dashboard')}
                       </p>
                     </div>
                     <div className="py-1">
                       <Link
-                        href="/account"
+                        href="/dashboard"
                         role="menuitem"
                         onClick={() => setMenuOpen(false)}
-                        className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-white/60 hover:bg-white/[0.06] hover:text-white transition-colors"
+                        className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-white/60 transition-colors hover:bg-white/[0.06] hover:text-white"
+                      >
+                        <Briefcase className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t('dashboard')}
+                      </Link>
+                      <Link
+                        href="/dashboard/settings"
+                        role="menuitem"
+                        onClick={() => setMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-white/60 transition-colors hover:bg-white/[0.06] hover:text-white"
                       >
                         <Settings className="h-3.5 w-3.5" aria-hidden="true" />
                         {t('account')}
-                      </Link>
-                      <Link
-                        href="/orders"
-                        role="menuitem"
-                        onClick={() => setMenuOpen(false)}
-                        className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-white/60 hover:bg-white/[0.06] hover:text-white transition-colors"
-                      >
-                        <Package className="h-3.5 w-3.5" aria-hidden="true" />
-                        {t('orders')}
                       </Link>
                       {user.role === 'admin' && (
                         <Link
                           href="/admin"
                           role="menuitem"
                           onClick={() => setMenuOpen(false)}
-                          className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-white/60 hover:bg-white/[0.06] hover:text-white transition-colors"
+                          className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-white/60 transition-colors hover:bg-white/[0.06] hover:text-white"
                         >
                           <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
                           {t('admin')}
@@ -268,7 +239,7 @@ export function Header({ user }: { user: HeaderUser | null }) {
                         type="button"
                         role="menuitem"
                         onClick={handleLogout}
-                        className="flex w-full items-center gap-2.5 px-3.5 py-2 text-[13px] text-red-400 hover:bg-red-500/10 transition-colors"
+                        className="flex w-full items-center gap-2.5 px-3.5 py-2 text-[13px] text-red-400 transition-colors hover:bg-red-500/10"
                       >
                         <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                         {t('logout')}
@@ -280,13 +251,22 @@ export function Header({ user }: { user: HeaderUser | null }) {
             )}
           </div>
 
-          {/* Get Started CTA */}
-          <Link
-            href="/register"
-            className="hidden h-[26px] shrink-0 items-center rounded-full bg-gradient-to-r from-[#8456FC] to-[#30C0F0] px-4 text-[11px] font-bold text-white shadow-glow-sm transition-all hover:brightness-110 sm:inline-flex"
-          >
-            {t('getStarted')}
-          </Link>
+          {/* CTA */}
+          {user ? (
+            <Link
+              href="/dashboard"
+              className="hidden h-[26px] shrink-0 items-center rounded-full bg-gradient-to-r from-[#C9A24B] to-[#E9C97D] px-4 text-[11px] font-bold text-navy shadow-glow-sm transition-all hover:brightness-110 sm:inline-flex"
+            >
+              {t('dashboard')}
+            </Link>
+          ) : (
+            <Link
+              href="/register"
+              className="hidden h-[26px] shrink-0 items-center rounded-full bg-gradient-to-r from-[#C9A24B] to-[#E9C97D] px-4 text-[11px] font-bold text-navy shadow-glow-sm transition-all hover:brightness-110 sm:inline-flex"
+            >
+              {t('register')}
+            </Link>
+          )}
 
           {/* Mobile Hamburger */}
           <button
@@ -314,19 +294,19 @@ export function Header({ user }: { user: HeaderUser | null }) {
         )}
       >
         <div className="relative border-b border-white/[0.08] bg-navy/95 shadow-2xl backdrop-blur-xl">
-          {/* Top glow accent line */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#8456FC]/70 to-transparent" aria-hidden="true" />
+          <div
+            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#C9A24B]/70 to-transparent"
+            aria-hidden="true"
+          />
 
           <nav
             aria-label={t('menu')}
             className="mx-auto flex max-w-[1200px] flex-col gap-1.5 overflow-y-auto px-4 pb-6 pt-4"
           >
-            {/* Section label */}
             <p className="px-1 pb-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/35">
               {t('menu')}
             </p>
 
-            {/* Account card (logged in) */}
             {user && (
               <div
                 className={cn(
@@ -335,8 +315,8 @@ export function Header({ user }: { user: HeaderUser | null }) {
                 )}
                 style={mobileOpen ? { animationDelay: '40ms' } : undefined}
               >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#8456FC] to-[#30C0F0] shadow-glow-sm">
-                  <span className="text-sm font-bold text-white">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#C9A24B] to-[#E9C97D] shadow-glow-sm">
+                  <span className="text-sm font-bold text-navy">
                     {(user.fullName ?? user.email ?? 'U').charAt(0).toUpperCase()}
                   </span>
                 </div>
@@ -345,12 +325,12 @@ export function Header({ user }: { user: HeaderUser | null }) {
                     {user.fullName ?? user.email}
                   </p>
                   <p className="text-[11px] text-white/40">
-                    {user.role === 'admin' ? 'Admin' : t('account')}
+                    {user.role === 'admin' ? tc('admin') : t('dashboard')}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
                   <Link
-                    href="/account"
+                    href="/dashboard/settings"
                     onClick={() => setMobileOpen(false)}
                     aria-label={t('account')}
                     className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.1] bg-white/[0.04] text-white/60 transition-colors hover:border-white/20 hover:text-white"
@@ -373,7 +353,11 @@ export function Header({ user }: { user: HeaderUser | null }) {
               .filter((l) => (!l.auth || user) && (!l.admin || user?.role === 'admin'))
               .map((l, i) => {
                 const Icon = mobileLinkIcons[l.href] ?? Home;
-                const active = l.href === '/' ? pathname === '/' : pathname.startsWith(l.href);
+                const active = l.href.startsWith('/')
+                  ? l.href === '/'
+                    ? pathname === '/'
+                    : pathname.startsWith(l.href)
+                  : false;
                 const delay = `${80 + i * 45}ms`;
                 return (
                   <Link
@@ -384,7 +368,7 @@ export function Header({ user }: { user: HeaderUser | null }) {
                     className={cn(
                       'relative flex min-h-[48px] items-center gap-3.5 overflow-hidden rounded-xl px-3.5 text-[15px] font-medium transition-colors duration-200',
                       active
-                        ? 'bg-gradient-to-r from-[#8456FC]/25 via-[#30C0F0]/10 to-transparent text-white'
+                        ? 'bg-gradient-to-r from-[#C9A24B]/25 via-[#E9C97D]/10 to-transparent text-white'
                         : 'text-white/60 hover:bg-white/[0.05] hover:text-white',
                       mobileOpen && 'animate-fade-up opacity-0'
                     )}
@@ -392,7 +376,7 @@ export function Header({ user }: { user: HeaderUser | null }) {
                   >
                     {active && (
                       <span
-                        className="absolute inset-y-2 start-0 w-[3px] rounded-full bg-gradient-to-b from-[#8456FC] to-[#30C0F0]"
+                        className="absolute inset-y-2 start-0 w-[3px] rounded-full bg-gradient-to-b from-[#C9A24B] to-[#E9C97D]"
                         aria-hidden="true"
                       />
                     )}
@@ -405,11 +389,6 @@ export function Header({ user }: { user: HeaderUser | null }) {
                       <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
                     </span>
                     <span className="flex-1">{l.label}</span>
-                    {l.href === '/cart' && itemCount > 0 && (
-                      <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-gradient-to-r from-[#30C0F0] to-[#9048F0] px-1.5 text-[10px] font-bold text-white shadow-glow-sm">
-                        {itemCount}
-                      </span>
-                    )}
                     <ChevronRight
                       className={`h-4 w-4 shrink-0 transition-transform duration-200 rtl:rotate-180 ${
                         active ? 'text-white/50' : 'text-white/25'
@@ -420,7 +399,6 @@ export function Header({ user }: { user: HeaderUser | null }) {
                 );
               })}
 
-            {/* Utilities row — language & theme */}
             <div
               className={cn(
                 'mt-2.5 flex items-center justify-between gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.03] px-4 py-2.5',
@@ -433,17 +411,16 @@ export function Header({ user }: { user: HeaderUser | null }) {
               <ThemeToggle tone="onDark" />
             </div>
 
-            {/* Get Started CTA */}
             <Link
-              href="/register"
+              href={user ? '/dashboard' : '/register'}
               onClick={() => setMobileOpen(false)}
               className={cn(
-                'mt-2.5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#8456FC] to-[#30C0F0] text-[15px] font-bold text-white shadow-glow-sm transition-all hover:brightness-110 active:scale-[0.98]',
+                'mt-2.5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#C9A24B] to-[#E9C97D] text-[15px] font-bold text-navy shadow-glow-sm transition-all hover:brightness-110 active:scale-[0.98]',
                 mobileOpen && 'animate-fade-up opacity-0'
               )}
               style={mobileOpen ? { animationDelay: '460ms' } : undefined}
             >
-              {t('getStarted')}
+              {user ? t('dashboard') : t('requestManagement')}
               <Arrow className="h-4 w-4" aria-hidden="true" />
             </Link>
           </nav>

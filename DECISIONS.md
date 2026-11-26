@@ -1,86 +1,66 @@
-# DECISIONS.md — Reasonable defaults and trade-offs
+# DECISIONS.md — قرارات معمارية وافتراضات
 
-This file documents decisions made where the specification was open-ended.
+توثّق هذه الملفات القرارات المتخذة حيث كانت المواصفة مفتوحة — لمنصة إدارة حسابات التداول (Tradexa).
 
 ---
 
-## 1. Database & Schema
+## 1. قاعدة البيانات والمخطط
 
-- **Order numbers**: sequence-based (`AS-YYYY-000123`). Sequence is global, not reset per year. The format still looks per-year.
-- **Payment proof storage**: private Supabase Storage bucket `payment-proofs` with signed URLs (120s expiry for customer, 300s for admin). Files stored at `{user_id}/{order_id}-{timestamp}.{ext}`.
-- **Service covers**: public bucket `service-covers` (direct URL access).
-- **Brief storage**: stored as a single JSONB column in `orders.brief`. Structure: `{ answers: { [serviceId]: { answers: string[], notes?: string } }, contact_phone: string }`.
-- **role escalation prevention**: trigger `prevent_role_escalation` blocks non-admin updates to the `role` column. Also enforced in RLS `with check`.
+- **ترقيم الطلبات**: `subscription_requests` و`withdrawal_requests` و`support_tickets` تستخدم أعمدة `*_number` بناءً على sequences عامة (لا تُصفَّر سنوياً).
+- **آلات الحالة محمية مرتين**: triggers في قاعدة البيانات + انعكاس في `src/lib/finance/index.ts` (`WITHDRAWAL_TRANSITIONS`, `SUBSCRIPTION_TRANSITIONS`). الانتقالات غير الصالحة تُرفض في الطبقتين.
+- **السجل المالي (financial_entries) ثابت append-only**: لا تحديث ولا حذف على الإطلاق. تصحيح أي خطأ يتم بـ**قيد عكسي** مرتبط بالأصل عبر `related_entry_id` (تُستثنى القيود العكسية من تجميعات الفئات وتُحسب منفصلة).
+- **العملة**: المرحلة الحالية USD فقط — مفروضة على مستوى المخطط (`currency = 'USD'`)، والواجهات لا تجمع عملات مختلفة.
+- **الأدوات**: افتراضياً XAUUSD/XAGUSD — قائمة `instruments` على الحساب (JSONB).
 
-## 2. i18n & RTL
+## 2. مصدر الحقيقة المالي
 
-- Arabic is default locale; English is secondary.
-- Numbers and prices use Western digits (0-9) in both languages via `Intl.NumberFormat('en-US')`.
-- Directional icons flip with `rtl:-scale-x-100` Tailwind class.
-- All layout uses Tailwind CSS logical properties (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `border-s`).
+- `src/lib/finance/index.ts` هو **المصدر الوحيد** لتعريفات: deposits ليست أرباحاً، السحوبات ليست خسائر تداول، الأرباح المحققة من الصفقات المغلقة فقط (net of commission/swap)، العائمة من آخر لقطة.
+- **إحصاءات غير موثوقة لا تُحسب**: لا نسبة عائد ولا max drawdown ولا win-rate عند نقص البيانات — تعرض "غير متاح" بدل رقم مضلل. (سجل التغيير الموقّن زمنياً يتطلب تدفقاً لم يُبنَ بعد).
+- **بيانات الأداء يدوية**: اللقطات والصفقات يدخلها الأدمن يدوياً — لا اتصال بوسيط. المصدر يُسجَّل على كل قيد (`source: 'manual'`).
 
-## 3. Payments
+## 3. المصادقة والأدوار
 
-- **Manual payment**: admin-managed methods (bank transfer, mobile wallet, cash). Customer uploads proof image/PDF.
-- **Stripe Checkout**: hosted checkout session. Webhook marks order paid. Enabled only when `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` are set.
-- **Price trust**: all prices, delivery days and subtotals are recomputed server-side from the database in `POST /api/orders`. Client prices are never trusted.
+- **الدور من `profiles.role`** (قاعدة البيانات) — أبداً من JWT metadata. الفحص الإداري في الـ API عبر `getApiAdmin()` وفي الصفحات عبر `requireAdmin()`.
+- **حماية ضد القفل الذاتي**: API تعديل العملاء يمنع المدير من تغيير دوره الخاص ومن إزالة دور آخر مدير متبقٍ.
+- **middleware** في `src/middleware.ts` (بجذر `src/` لا جذر المشروع — قيد Next.js عند وجود `src/`) يحمي `/admin` و`/dashboard` قبل الوصول للصفحات.
 
-## 4. Cart & Checkout
+## 4. الـ API
 
-- Cart persists in `localStorage` via Zustand `persist`. Cart content is NOT authoritative — the server recomputes on order creation.
-- Checkout is a 3-step flow: brief → payment method → review & confirm.
-- Brief requirements are fetched server-side via `POST /api/checkout/preview` (validates service IDs and returns server-computed pricing).
+- كل مسارات `/api/admin/*` تدمج: rate-limit + فحص أدمن + zod + `writeAudit`. كل عملية إدارية حساسة تُسجَّل في `audit_logs` (append-only، بدون كلمات مرور أو أسرار — فقط ids وتفاصيل غير حساسة).
+- `parseJson()` في `src/lib/api.ts` يفكّ خرائط zod بشكل صحيح (output type) — استخدمه بدل تحليل يدوي.
+- رسائل الأخطاء رموز آمنة (`forbidden`, `invalid_transition`, `ledger_immutable`…) لا رسائل Postgres خام.
 
-## 5. Auth
+## 5. i18n
 
-- Supabase Auth with email+password. Google OAuth is supported if configured in the Supabase dashboard.
-- `profiles` row is auto-created by a database trigger on `auth.users` insert.
-- Password reset uses Supabase's built-in flow with redirect to `/reset-password`.
-- Admin routes are protected both in middleware (role check) and in each server component (requireAdmin helper).
+- `ar` افتراضية و`en` — مسار `[locale]` مع `setRequestLocale` للتمكين الثابت.
+- ملفات الترجمة `messages/ar.json` و`messages/en.json` — التحقق التلقائي: `node scripts/check-msg-keys.js`.
+- مخططات zod تُرجع رسائل خطأ كمفاتيح ترجمة (`validation.amountInvalid`) تُعرض عبر namespace `validation` في النماذج.
 
-## 6. Security
+## 6. الملفات والتخزين
 
-- All mutations go through server actions or route handlers that re-check session and role.
-- `SUPABASE_SERVICE_ROLE_KEY` is only imported in modules with `import 'server-only'`.
-- Rate limiting: in-memory sliding window per IP. Swap for Upstash Redis in production by implementing the same interface.
-- File uploads: validated for type and size. Payment proofs: 5 MB, image/PDF only. Service covers: 4 MB, images only.
-- Markdown rendered with `rehype-sanitize` to prevent XSS.
+- **تقارير الأداء** في bucket خاص `performance-reports` — الوصول عبر signed URL قصير الأجل مع فحص ملكية في `src/app/api/reports/[id]/route.ts`.
+- لا صور عامة للمستخدمين في المرحلة الحالية.
 
-## 7. Email
+## 7. المدفوعات والبريد
 
-- Transactional emails via Resend, behind `RESEND_API_KEY` flag. Skipped silently when not configured.
-- Bilingual templates for order created, payment confirmed, delivered.
+- **لا بوابة دفع** في هذه المرحلة: الاشتراكات والرسوم والسحوبات تُدار خارج المنصة وتُثبَّت في السجل المالي يدوياً. حقول Stripe/Resend أُزيلت من البيئة وCSP.
+- **لا بريد معاملات**: الإشعارات داخل المنصة عبر `notifyUser()` (جدول `notifications`). إضافة بريد لاحقاً تعني مزود transactional + قوالب ثنائية اللغة.
 
-## 8. UI & Design
+## 8. الواجهة
 
-- No heavy UI kit. All components built from scratch with Tailwind and semantic HTML.
-- Theme: light by default, dark mode via `class` on `<html>`, system preference respected, persisted in `localStorage`.
-- Brand color: deep blue (`hsl(217 91% 60%)`). Navbar and footer use navy `#03234d` (`hsl(214 42% 16%)`) with light text.
-- Font: Cairo for both Arabic and English, via `next/font/google`.
+- Next-intl + Tailwind بخصائص منطقية (RTL أولاً) — لا `left/right` خام.
+- مكوّنات العرض المشتركة: `StatusBadge` (8 أنواع حالة)، `ActionButton`/`PromptActionButton` لانتقالات الأدمن، `ConfirmDialog`، `Modal` مع حصر تركيز.
+- الإعدادات العامة (`site_settings`) تُستهلك في الفوتر/الهيدر مع fallback للترجمات — تُدار من `/admin/settings`.
 
-## 9. Performance
+## 9. التنظيف بعد التحول من المتجر القديم
 
-- Server components by default. Client components only where needed (cart, forms, interactive UI).
-- `loading.tsx` and `error.tsx` per route group.
-- `not-found.tsx` for 404 pages.
-- Service catalog is server-rendered with URL-driven filters (shareable URLs).
-- SEO: `generateMetadata` on service pages, JSON-LD `Service` schema.
+- مخطط المتجر (services/orders/…) مؤرشف في `supabase/archive/` (الترحيلات 0001–0003).
+- `ALL-IN-ONE.sql` لم يعد ينشئ أي كائنات من المتجر القديم؛ القواعد القائمة تنظّفها بترحيل `0008_drop_legacy_store.sql`.
+- `DECISIONS.md` و`ADMIN_ROADMAP.md` أُعيدت كتابتهما للمنصة الحالية.
 
-## 10. Testing
+## 10. قبل الإطلاق (قائمة مفتوحة)
 
-- Unit tests for pricing logic (`tests/pricing.test.ts`) and input validation (`tests/validation.test.ts`) via vitest.
-- Playwright smoke tests (`tests/e2e/smoke.spec.ts`) cover: home page loads, catalog renders, service page has Add to cart, login form renders, language switcher works.
-
-## 11. What needs YOUR input before launch
-
-- [ ] Replace placeholder prices in `supabase/seed.sql` with real prices.
-- [ ] Fill in real bank/wallet details in the `payment_methods` seed row.
-- [ ] Replace `support@example.com` and phone numbers in the footer and `.env.example`.
-- [ ] Upload real service cover images (or use placeholder URLs).
-- [ ] Configure Stripe keys and webhook secret (or leave blank for manual-only).
-- [ ] Configure Resend API key for transactional emails (or leave blank).
-- [ ] Set your site URL in `NEXT_PUBLIC_SITE_URL`.
-- [ ] Add your logo or replace the text logo in the header.
-- [ ] Update the Arabic/English service descriptions in `supabase/seed.sql` with your real offerings.
-- [ ] Create the first admin user via SQL as documented in `README.md`.
-- [ ] Test both Arabic (RTL) and English (LTR) layouts visually on mobile and desktop.
+- [ ] مراجعة قانونية نهائية للصفحات: الخصوصية / الشروط / إفصاح المخاطر — المحتوى وُسّع ليغطي الأهلية/KYC وحدود المسؤولية والقانون الحاكم والاحتفاظ بالبيانات والمخاطر التفصيلية، وتبقى بوضع "مسودة" حتى اعتماد مختص قانوني (عند الاعتماد: حدّث حقلي `updated*` وأزل قسم "حالة النص").
+- [x] أرشفة مخطط المتجر القديم من قاعدة البيانات (`supabase/archive/` + ترحيل `0008`).
+- [ ] ربط remote جديد للمشروع (انظر `NEW_REPO_SETUP.md`).
+- [ ] قرار إضافة مزود بريد transactional عند الحاجة لإشعارات خارج المنصة.

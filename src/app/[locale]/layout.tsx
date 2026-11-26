@@ -4,7 +4,9 @@ import { notFound } from 'next/navigation';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
 import { routing } from '@/i18n/routing';
+import { BRAND } from '@/config/brand';
 import { Providers } from '@/components/layout/providers';
+import { SplashLoader } from '@/components/layout/splash-loader';
 import { GradientIconDefs } from '@/components/ui/gradient-icon';
 import { Header, type HeaderUser } from '@/components/layout/header';
 import { Footer } from '@/components/layout/footer';
@@ -58,17 +60,7 @@ const jetbrainsMono = localFont({
   display: 'swap',
 });
 
-const orbitron = localFont({
-  src: [
-    { path: '../../fonts/Orbitron-Regular.ttf', weight: '400', style: 'normal' },
-    { path: '../../fonts/Orbitron-Bold.ttf', weight: '700', style: 'normal' },
-    { path: '../../fonts/Orbitron-ExtraBold.ttf', weight: '800', style: 'normal' },
-  ],
-  variable: '--font-nexora',
-  display: 'swap',
-});
-
-const fontVariables = `${spaceGrotesk.variable} ${inter.variable} ${cairo.variable} ${jetbrainsMono.variable} ${orbitron.variable}`;
+const fontVariables = `${spaceGrotesk.variable} ${inter.variable} ${cairo.variable} ${jetbrainsMono.variable}`;
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -82,26 +74,30 @@ export async function generateMetadata({
   const locale = routing.locales.includes(params.locale as 'ar' | 'en')
     ? params.locale
     : routing.defaultLocale;
-  const t = await getTranslations({ locale, namespace: 'common' });
+  const brandTitle =
+    locale === 'ar'
+      ? `${BRAND.name} — ${BRAND.serviceNameAr}`
+      : `${BRAND.name} — ${BRAND.serviceNameEn}`;
+  const brandDescription = locale === 'ar' ? BRAND.descriptionAr : BRAND.descriptionEn;
 
   return {
     metadataBase: new URL(absoluteUrl('/')),
     title: {
-      default: t('appName'),
-      template: `%s | ${t('shortName')}`,
+      default: brandTitle,
+      template: `%s | ${BRAND.name}`,
     },
-    description: t('metaDescription'),
+    description: brandDescription,
     openGraph: {
       type: 'website',
-      siteName: t('appName'),
-      title: t('appName'),
-      description: t('metaDescription'),
+      siteName: BRAND.name,
+      title: brandTitle,
+      description: brandDescription,
       locale,
     },
     twitter: {
       card: 'summary',
-      title: t('appName'),
-      description: t('metaDescription'),
+      title: brandTitle,
+      description: brandDescription,
     },
     alternates: {
       languages: {
@@ -174,9 +170,16 @@ export default async function LocaleLayout({
               "try{var t=localStorage.getItem('theme');var l=t==='light'||(t==='system'&&window.matchMedia('(prefers-color-scheme: light)').matches);if(!l){document.documentElement.classList.add('dark')}document.documentElement.style.colorScheme=l?'light':'dark'}catch(e){}",
           }}
         />
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(sessionStorage.getItem('tradexa-splash')==='1')document.documentElement.classList.add('no-splash')}catch(e){}",
+          }}
+        />
       </head>
       <body className="font-sans" suppressHydrationWarning>
         <GradientIconDefs />
+        <SplashLoader />
         <NextIntlClientProvider messages={messages}>
           <Providers>
             <a

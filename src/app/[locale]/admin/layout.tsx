@@ -20,8 +20,8 @@ export default async function AdminLayout({
       {/* Mobile/tablet: sticky top bar + off-canvas drawer */}
       <AdminMobileNav email={user.email} fullName={user.profile?.full_name ?? null} />
 
-    <div className="container flex flex-col gap-6 py-10 lg:flex-row lg:gap-7">
-      <aside className="lg:w-44 lg:shrink-0">
+    <div className="container flex flex-col gap-6 py-10 lg:flex-row lg:gap-6">
+      <aside className="hidden lg:block lg:w-36 lg:shrink-0">
         <div className="lg:sticky lg:top-20">
           <AdminSidebarNav />
         </div>

@@ -1,8 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { createOrderSchema, createAdminSchemas, phoneSchema } from '@/lib/validation';
+import { phoneSchema, createAdminSchemas, createWithdrawalSchema } from '@/lib/validation';
 
-const t = (key: string) => key;
-const adminSchemas = createAdminSchemas(t);
+const adminSchemas = createAdminSchemas();
 
 describe('phoneSchema', () => {
   it('accepts valid phone numbers', () => {
@@ -20,81 +19,110 @@ describe('phoneSchema', () => {
   });
 });
 
-describe('createOrderSchema', () => {
-  const validOrder = {
-    items: [{ serviceId: '550e8400-e29b-41d4-a716-446655440000', quantity: 1, addonIds: [] }],
-    brief: {
-      '550e8400-e29b-41d4-a716-446655440000': {
-        answers: ['My answer'],
-      },
-    },
-    paymentMethodType: 'manual' as const,
-    paymentMethodId: '550e8400-e29b-41d4-a716-446655440001',
-    contactPhone: '0599123456',
+describe('planSchema (admin)', () => {
+  const validPlan = {
+    slug: 'gold-plan',
+    nameAr: 'خطة ذهبية',
+    nameEn: 'Gold plan',
+    minCapital: '10000',
+    feeMode: 'performance',
+    performanceFeePct: '20',
+    reportFrequency: 'monthly',
+    featuresAr: ['ميزة'],
+    featuresEn: ['feature'],
+    isActive: true,
+    isFeatured: false,
+    sortOrder: '0',
   };
 
-  it('accepts a valid order', () => {
-    const result = createOrderSchema.safeParse(validOrder);
+  it('accepts a valid plan', () => {
+    const result = adminSchemas.planSchema.safeParse(validPlan);
     expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.minCapital).toBe(10000);
+      expect(result.data.sortOrder).toBe(0);
+    }
   });
 
-  it('rejects when items array is empty', () => {
-    const result = createOrderSchema.safeParse({ ...validOrder, items: [] });
-    expect(result.success).toBe(false);
-  });
-
-  it('rejects invalid quantity', () => {
-    const result = createOrderSchema.safeParse({
-      ...validOrder,
-      items: [{ ...validOrder.items[0], quantity: 10 }],
+  it('rejects invalid slug characters', () => {
+    const result = adminSchemas.planSchema.safeParse({
+      ...validPlan,
+      slug: 'Gold Plan!',
     });
     expect(result.success).toBe(false);
   });
 
-  it('rejects when brief answers are empty', () => {
-    const result = createOrderSchema.safeParse({
-      ...validOrder,
-      brief: {
-        '550e8400-e29b-41d4-a716-446655440000': {
-          answers: [],
-        },
-      },
-    });
-    expect(result.success).toBe(false);
-  });
-
-  it('rejects when contactPhone is missing', () => {
-    const result = createOrderSchema.safeParse({
-      ...validOrder,
-      contactPhone: undefined,
+  it('rejects empty name', () => {
+    const result = adminSchemas.planSchema.safeParse({
+      ...validPlan,
+      nameAr: '',
     });
     expect(result.success).toBe(false);
   });
 });
 
-describe('serviceSchema (admin)', () => {
-  it('accepts a valid service', () => {
-    const result = adminSchemas.serviceSchema.safeParse({
-      slug: 'my-service',
-      titleAr: 'خدمة',
-      titleEn: 'My Service',
-      price: 100,
-      deliveryDays: 5,
-      revisions: 2,
-      currency: 'USD',
-      priceType: 'one_time',
+describe('financialEntrySchema (admin)', () => {
+  const deposit = {
+    type: 'deposit' as const,
+    userId: '550e8400-e29b-41d4-a716-446655440000',
+    amount: 1000,
+  };
+
+  it('accepts a deposit entry', () => {
+    const result = adminSchemas.financialEntrySchema.safeParse(deposit);
+    expect(result.success).toBe(true);
+  });
+
+  it('accepts a withdrawal linked to a request', () => {
+    const result = adminSchemas.financialEntrySchema.safeParse({
+      type: 'withdrawal',
+      userId: '550e8400-e29b-41d4-a716-446655440000',
+      withdrawalRequestId: '550e8400-e29b-41d4-a716-446655440001',
+      amount: 500,
     });
     expect(result.success).toBe(true);
   });
 
-  it('rejects invalid slug characters', () => {
-    const result = adminSchemas.serviceSchema.safeParse({
-      slug: 'My Service!',
-      titleAr: 'خدمة',
-      titleEn: 'My Service',
-      price: 100,
-      deliveryDays: 5,
+  it('rejects non-positive amounts', () => {
+    const result = adminSchemas.financialEntrySchema.safeParse({
+      ...deposit,
+      amount: 0,
     });
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects unknown entry types', () => {
+    const result = adminSchemas.financialEntrySchema.safeParse({
+      ...deposit,
+      type: 'bonus',
+    });
+    expect(result.success).toBe(false);
+  });
+});
+
+describe('createWithdrawalSchema', () => {
+  const valid = {
+    tradingAccountId: '550e8400-e29b-41d4-a716-446655440000',
+    amount: 250.5,
+    method: 'bank_transfer',
+    destinationDetails: 'PS92XABC1234567890',
+  };
+
+  it('accepts a valid withdrawal request', () => {
+    const result = createWithdrawalSchema().safeParse(valid);
+    expect(result.success).toBe(true);
+  });
+
+  it('rejects short destination details', () => {
+    const result = createWithdrawalSchema().safeParse({
+      ...valid,
+      destinationDetails: 'ab',
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects zero amount', () => {
+    const result = createWithdrawalSchema().safeParse({ ...valid, amount: 0 });
     expect(result.success).toBe(false);
   });
 });

@@ -47,7 +47,5 @@ export function rateLimit(key: string, limit: number, windowMs: number): RateLim
 
 export const rateLimits = {
   auth: { limit: 10, windowMs: 60_000 },
-  orderCreate: { limit: 10, windowMs: 60_000 },
-  upload: { limit: 20, windowMs: 60_000 },
   general: { limit: 120, windowMs: 60_000 },
 } as const;

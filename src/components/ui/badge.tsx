@@ -11,7 +11,7 @@ const variantClasses: Record<Variant, string> = {
   danger: 'bg-destructive/10 text-destructive border border-destructive/20',
   outline: 'border border-white/[0.08] text-muted-foreground bg-transparent',
   muted: 'bg-muted/50 text-muted-foreground border border-transparent',
-  gradient: 'bg-gradient-to-r from-[#30C0F0] to-[#9048F0] text-white border-0',
+  gradient: 'bg-gradient-to-r from-[#C9A24B] to-[#E9C97D] text-white border-0',
   live: 'bg-success/10 text-success border border-success/20',
 };
 

@@ -2,22 +2,6 @@ import { z } from 'zod';
 
 export const localeSchema = z.enum(['ar', 'en']);
 
-export const orderStatusSchema = z.enum([
-  'pending_payment',
-  'payment_review',
-  'paid',
-  'in_progress',
-  'delivered',
-  'completed',
-  'cancelled',
-  'refunded',
-]);
-
-export const paymentStatusSchema = z.enum(['unpaid', 'under_review', 'paid', 'failed', 'refunded']);
-export const paymentMethodTypeSchema = z.enum(['manual', 'stripe']);
-export const priceTypeSchema = z.enum(['one_time', 'monthly']);
-export const proofStatusSchema = z.enum(['pending', 'approved', 'rejected']);
-
 export const phoneSchema = z
   .string()
   .trim()
@@ -104,213 +88,350 @@ export type ChangePasswordInput = z.infer<
 >;
 export type ProfileInput = z.infer<ReturnType<typeof createAuthSchemas>['profileSchema']>;
 
-// ---- Checkout / order creation ----
+/* ============================================================
+   Trading-platform domain schemas (server-enforced)
+   ============================================================ */
 
-export const orderItemInputSchema = z.object({
-  serviceId: z.string().uuid(),
-  quantity: z.number().int().min(1).max(5),
-  addonIds: z.array(z.string().uuid()).max(10).default([]),
+const moneySchema = z.coerce
+  .number()
+  .refine((v) => Number.isFinite(v) && v > 0, 'validation.amountInvalid')
+  .refine((v) => Math.round(v * 100) === Math.round(v * 100.0001), 'validation.amountInvalid');
+
+const optionalCapitalSchema = z
+  .union([z.coerce.number().min(0).max(100_000_000), z.literal(''), z.null()])
+  .optional()
+  .transform((v) => (v === '' || v === null || v === undefined ? null : (v as number)));
+
+/** Client: submit a subscription request */
+export function createSubscriptionRequestSchema() {
+  return z.object({
+    planId: z.string().uuid('validation.planRequired'),
+    requestedCapital: optionalCapitalSchema,
+    brokerName: z.string().trim().max(120).optional(),
+    accountPlatform: z.enum(['mt4', 'mt5', 'ctrader', 'other', 'unknown']).default('unknown'),
+    contactPhone: z.union([phoneSchema, z.literal('')]).optional(),
+    contactWhatsapp: z.union([phoneSchema, z.literal('')]).optional(),
+    notes: z.string().trim().max(3000).optional(),
+  });
+}
+
+export type SubscriptionRequestInput = z.infer<ReturnType<typeof createSubscriptionRequestSchema>>;
+
+/** Client: submit a withdrawal request */
+export function createWithdrawalSchema() {
+  return z.object({
+    tradingAccountId: z.string().uuid('validation.accountRequired'),
+    amount: moneySchema,
+    method: z.enum(['bank_transfer']).default('bank_transfer'),
+    destinationDetails: z
+      .string()
+      .trim()
+      .min(4, 'validation.destinationRequired')
+      .max(500, 'validation.destinationRequired'),
+    clientNotes: z.string().trim().max(1000).optional(),
+  });
+}
+
+export type WithdrawalInput = z.infer<ReturnType<typeof createWithdrawalSchema>>;
+
+/** Client: cancel own pending withdrawal (server verifies state) */
+export const cancelWithdrawalSchema = z.object({
+  id: z.string().uuid(),
 });
 
-export const briefEntrySchema = z.object({
-  answers: z.array(z.string().trim().min(1).max(2000)).min(1).max(20),
-  notes: z.string().trim().max(2000).optional(),
+/** Client: submit a review */
+export function createReviewSchema() {
+  return z.object({
+    subscriptionId: z.string().uuid('validation.accountRequired'),
+    rating: z.coerce
+      .number()
+      .int()
+      .min(1, 'validation.ratingRequired')
+      .max(5, 'validation.ratingRequired'),
+    comment: z
+      .string()
+      .trim()
+      .min(5, 'validation.commentRequired')
+      .max(1000, 'validation.commentRequired'),
+  });
+}
+
+export type ReviewInput = z.infer<ReturnType<typeof createReviewSchema>>;
+
+/** Support */
+export function createTicketSchema() {
+  return z.object({
+    subject: z.string().trim().min(3, 'validation.subjectRequired').max(200),
+    message: z.string().trim().min(1, 'validation.messageRequired').max(4000),
+  });
+}
+
+export type TicketInput = z.infer<ReturnType<typeof createTicketSchema>>;
+
+export const replySchema = z.object({
+  ticketId: z.string().uuid(),
+  body: z.string().trim().min(1, 'validation.messageRequired').max(4000),
 });
 
-export const createOrderSchema = z.object({
-  items: z.array(orderItemInputSchema).min(1).max(10),
-  brief: z.record(z.string().uuid(), briefEntrySchema),
-  paymentMethodType: paymentMethodTypeSchema,
-  paymentMethodId: z.string().uuid().nullable().optional(),
-  customerNotes: z.string().trim().max(3000).optional(),
-  contactPhone: phoneSchema,
-});
+/* ============================================================
+   Admin schemas
+   ============================================================ */
 
-export type OrderItemInput = z.infer<typeof orderItemInputSchema>;
-export type BriefEntry = z.infer<typeof briefEntrySchema>;
-export type CreateOrderInput = z.infer<typeof createOrderSchema>;
-
-// ---- Payment proof upload ----
-
-export const MAX_PROOF_SIZE = 5 * 1024 * 1024;
-export const PROOF_ALLOWED_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'application/pdf'];
-
-export const uploadProofSchema = z.object({
-  orderId: z.string().uuid(),
-  note: z.string().trim().max(1000).optional(),
-});
-
-// ---- Admin schemas ----
-
-export function createAdminSchemas(t: (key: string) => string) {
-  const categorySchema = z.object({
+export function createAdminSchemas() {
+  const planSchema = z.object({
     slug: z
       .string()
       .trim()
-      .min(1, t('validation.slugRequired'))
-      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, t('validation.slugInvalid')),
-    nameAr: z.string().trim().min(1, t('validation.titleRequired')).max(120),
-    nameEn: z.string().trim().min(1, t('validation.titleRequired')).max(120),
+      .min(1, 'validation.slugRequired')
+      .max(80)
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'validation.slugInvalid'),
+    nameAr: z.string().trim().min(1, 'validation.titleRequired').max(120),
+    nameEn: z.string().trim().min(1, 'validation.titleRequired').max(120),
     descriptionAr: z.string().trim().max(2000).optional(),
     descriptionEn: z.string().trim().max(2000).optional(),
-    icon: z.string().trim().max(60).optional(),
-    sortOrder: z.coerce.number().int().min(0).max(9999).default(0),
-    isActive: z.boolean().default(true),
-  });
-
-  const faqSchema = z.object({
-    q_ar: z.string().trim().min(1).max(500),
-    a_ar: z.string().trim().min(1).max(4000),
-    q_en: z.string().trim().min(1).max(500),
-    a_en: z.string().trim().min(1).max(4000),
-  });
-
-  const addonSchema = z.object({
-    id: z.string().uuid().optional(),
-    titleAr: z.string().trim().min(1).max(200),
-    titleEn: z.string().trim().min(1).max(200),
-    price: z.coerce.number().min(0).max(100000),
-    extraDays: z.coerce.number().int().min(0).max(365).default(0),
-    isActive: z.boolean().default(true),
-    deleted: z.boolean().optional(),
-  });
-
-  const serviceSchema = z.object({
-    slug: z
-      .string()
-      .trim()
-      .min(1, t('validation.slugRequired'))
-      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, t('validation.slugInvalid')),
-    categoryId: z.string().uuid().nullable().optional(),
-    titleAr: z.string().trim().min(1, t('validation.titleRequired')).max(200),
-    titleEn: z.string().trim().min(1, t('validation.titleRequired')).max(200),
-    shortDescAr: z.string().trim().max(500).optional(),
-    shortDescEn: z.string().trim().max(500).optional(),
-    descriptionAr: z.string().trim().max(20000).optional(),
-    descriptionEn: z.string().trim().max(20000).optional(),
-    price: z.coerce.number().min(0, t('validation.priceInvalid')).max(100000),
-    currency: z.string().trim().min(1).max(8).default('USD'),
-    priceType: priceTypeSchema.default('one_time'),
-    deliveryDays: z.coerce.number().int().min(1).max(365),
-    revisions: z.coerce.number().int().min(0).max(20),
-    featuresAr: z.array(z.string().trim().min(1).max(500)).max(30).default([]),
-    featuresEn: z.array(z.string().trim().min(1).max(500)).max(30).default([]),
-    requirementsAr: z.array(z.string().trim().min(1).max(500)).max(30).default([]),
-    requirementsEn: z.array(z.string().trim().min(1).max(500)).max(30).default([]),
-    faqs: z.array(faqSchema).max(30).default([]),
-    coverImageUrl: z.string().trim().max(1000).nullable().optional(),
+    minCapital: z
+      .union([z.coerce.number().min(0).max(100_000_000), z.literal(''), z.null()])
+      .optional()
+      .transform((v) => (v === '' || v === null || v === undefined ? null : (v as number))),
+    feeMode: z.enum(['fixed_monthly', 'performance', 'hybrid', 'custom']).default('custom'),
+    managementFeeAmount: z
+      .union([z.coerce.number().min(0).max(1_000_000), z.literal(''), z.null()])
+      .optional()
+      .transform((v) => (v === '' || v === null || v === undefined ? null : (v as number))),
+    managementFeePeriod: z.enum(['monthly', 'quarterly', 'yearly']).nullable().optional(),
+    performanceFeePct: z
+      .union([z.coerce.number().min(0).max(100), z.literal(''), z.null()])
+      .optional()
+      .transform((v) => (v === '' || v === null || v === undefined ? null : (v as number))),
+    reportFrequency: z.enum(['weekly', 'biweekly', 'monthly']).nullable().optional(),
+    featuresAr: z.array(z.string().trim().min(1).max(300)).max(20).default([]),
+    featuresEn: z.array(z.string().trim().min(1).max(300)).max(20).default([]),
+    isActive: z.boolean().default(false),
     isFeatured: z.boolean().default(false),
-    isActive: z.boolean().default(true),
     sortOrder: z.coerce.number().int().min(0).max(9999).default(0),
-    addons: z.array(addonSchema).max(20).default([]),
   });
 
-  const paymentMethodSchema = z.object({
-    type: paymentMethodTypeSchema.default('manual'),
-    labelAr: z.string().trim().min(1, t('validation.titleRequired')).max(120),
-    labelEn: z.string().trim().min(1, t('validation.titleRequired')).max(120),
-    detailsAr: z.string().trim().max(5000).optional(),
-    detailsEn: z.string().trim().max(5000).optional(),
-    sortOrder: z.coerce.number().int().min(0).max(9999).default(0),
-    isActive: z.boolean().default(true),
+  const requestDecisionSchema = z.discriminatedUnion('decision', [
+    z.object({
+      decision: z.literal('approve'),
+      feeTermsAr: z.string().trim().max(4000).optional(),
+      feeTermsEn: z.string().trim().max(4000).optional(),
+      agreedCapital: z
+        .union([z.coerce.number().min(0).max(100_000_000), z.literal(''), z.null()])
+        .optional()
+        .transform((v) => (v === '' || v === null || v === undefined ? null : (v as number))),
+      startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    }),
+    z.object({
+      decision: z.literal('needs_info'),
+      statusReason: z.string().trim().min(1, 'validation.reasonRequired').max(2000),
+    }),
+    z.object({
+      decision: z.literal('reject'),
+      statusReason: z.string().trim().min(1, 'validation.reasonRequired').max(2000),
+    }),
+  ]);
+
+  const subscriptionActionSchema = z.object({
+    action: z.enum(['activate', 'pause', 'resume', 'end']),
   });
 
-  const orderStatusUpdateSchema = z.object({
-    status: orderStatusSchema,
-    message: z.string().trim().max(2000).optional(),
-    deliveryNotes: z.string().trim().max(10000).optional(),
-    internalNotes: z.string().trim().max(10000).optional(),
+  const accountSchema = z.object({
+    userId: z.string().uuid('validation.accountRequired'),
+    subscriptionId: z.string().uuid().nullable().optional(),
+    brokerName: z.string().trim().min(1, 'validation.titleRequired').max(120),
+    accountRef: z.string().trim().min(1, 'validation.titleRequired').max(60),
+    accountType: z.enum(['live', 'demo']).default('live'),
+    platform: z.enum(['mt4', 'mt5', 'ctrader', 'other', 'unknown']).default('unknown'),
+    currency: z.literal('USD').default('USD'),
+    instruments: z.array(z.string().trim().min(1).max(20)).min(1).default(['XAUUSD', 'XAGUSD']),
+    status: z.enum(['pending_setup', 'managed', 'paused', 'closed']).default('pending_setup'),
+    linkedAt: z.string().datetime({ offset: true }).nullable().optional(),
+    activatedAt: z.string().datetime({ offset: true }).nullable().optional(),
+    notes: z.string().trim().max(2000).optional(),
   });
 
-  const blogPostSchema = z.object({
-    slug: z
-      .string()
-      .trim()
-      .min(1, t('validation.slugRequired'))
-      .max(160)
-      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, t('validation.slugInvalid')),
-    titleAr: z.string().trim().min(1, t('validation.titleRequired')).max(200),
-    titleEn: z.string().trim().min(1, t('validation.titleRequired')).max(200),
-    excerptAr: z.string().trim().max(500).optional(),
-    excerptEn: z.string().trim().max(500).optional(),
-    contentAr: z.string().trim().max(100000).optional(),
-    contentEn: z.string().trim().max(100000).optional(),
-    coverImageUrl: z.string().trim().max(1000).nullable().optional(),
-    tags: z.array(z.string().trim().min(1).max(40)).max(15).default([]),
-    authorName: z.string().trim().max(120).optional(),
-    readingMinutes: z.coerce.number().int().min(1).max(120).default(5),
-    isPublished: z.boolean().default(false),
-    publishedAt: z.string().datetime({ offset: true }).nullable().optional(),
+  const accountUpdateSchema = accountSchema
+    .omit({ userId: true })
+    .partial()
+    .extend({ subscriptionId: z.string().uuid().nullable().optional() });
+
+  const snapshotSchema = z.object({
+    tradingAccountId: z.string().uuid('validation.accountRequired'),
+    snapshotDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'validation.dateRequired'),
+    balance: z.coerce.number().refine(Number.isFinite, 'validation.amountInvalid'),
+    equity: z
+      .union([z.coerce.number(), z.literal(''), z.null()])
+      .optional()
+      .transform((v) => (v === '' || v === null || v === undefined ? null : (v as number))),
+    floatingPnl: z
+      .union([z.coerce.number(), z.literal(''), z.null()])
+      .optional()
+      .transform((v) => (v === '' || v === null || v === undefined ? null : (v as number))),
+    notes: z.string().trim().max(1000).optional(),
   });
 
-  const customerUpdateSchema = z.object({
-    fullName: z.string().trim().min(2, t('validation.nameRequired')).max(120),
-    phone: z.union([phoneSchema, z.literal('')]).optional(),
-    businessName: z.string().trim().max(120).optional(),
-    role: z.enum(['customer', 'admin']).optional(),
+  const tradeSchema = z.object({
+    tradingAccountId: z.string().uuid('validation.accountRequired'),
+    ticketRef: z.string().trim().max(60).nullable().optional(),
+    symbol: z.string().trim().min(1, 'validation.titleRequired').max(20),
+    side: z.enum(['buy', 'sell']),
+    volume: z.coerce.number().positive('validation.amountInvalid').max(100000),
+    openedAt: z.string().datetime({ offset: true }).or(
+      z.string().regex(/^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2})?)?$/)
+    ),
+    closedAt: z.string().datetime({ offset: true }).or(
+      z.string().regex(/^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2})?)?$/)
+    ),
+    openPrice: z
+      .union([z.coerce.number(), z.literal(''), z.null()])
+      .optional()
+      .transform((v) => (v === '' || v === null || v === undefined ? null : (v as number))),
+    closePrice: z
+      .union([z.coerce.number(), z.literal(''), z.null()])
+      .optional()
+      .transform((v) => (v === '' || v === null || v === undefined ? null : (v as number))),
+    pnl: z.coerce.number().refine(Number.isFinite, 'validation.amountInvalid'),
+    commission: z.coerce.number().min(0).max(1_000_000).default(0),
+    swap: z.coerce.number().min(-1_000_000).max(1_000_000).default(0),
+    notes: z.string().trim().max(1000).optional(),
   });
 
-  const docsSectionSchema = z.object({
-    id: z
-      .string()
-      .trim()
-      .min(1)
-      .max(60)
-      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, t('validation.slugInvalid')),
-    titleAr: z.string().trim().min(1, t('validation.titleRequired')).max(120),
-    titleEn: z.string().trim().min(1, t('validation.titleRequired')).max(120),
-    icon: z.enum(['user', 'cart', 'package']).default('user'),
+  const financialEntrySchema = z.discriminatedUnion('type', [
+    z.object({
+      type: z.literal('deposit'),
+      userId: z.string().uuid(),
+      tradingAccountId: z.string().uuid().nullable().optional(),
+      subscriptionId: z.string().uuid().nullable().optional(),
+      amount: moneySchema,
+      reference: z.string().trim().max(200).optional(),
+      notes: z.string().trim().max(1000).optional(),
+    }),
+    z.object({
+      type: z.literal('withdrawal'),
+      userId: z.string().uuid(),
+      tradingAccountId: z.string().uuid().nullable().optional(),
+      subscriptionId: z.string().uuid().nullable().optional(),
+      withdrawalRequestId: z.string().uuid().nullable().optional(),
+      amount: moneySchema,
+      reference: z.string().trim().max(200).optional(),
+      notes: z.string().trim().max(1000).optional(),
+    }),
+    z.object({
+      type: z.enum(['management_fee', 'performance_fee', 'subscription_fee', 'adjustment_debit']),
+      userId: z.string().uuid(),
+      tradingAccountId: z.string().uuid().nullable().optional(),
+      subscriptionId: z.string().uuid().nullable().optional(),
+      amount: moneySchema,
+      reference: z.string().trim().max(200).optional(),
+      notes: z.string().trim().max(1000).optional(),
+    }),
+    z.object({
+      type: z.literal('adjustment_credit'),
+      userId: z.string().uuid(),
+      tradingAccountId: z.string().uuid().nullable().optional(),
+      subscriptionId: z.string().uuid().nullable().optional(),
+      amount: moneySchema,
+      reference: z.string().trim().max(200).optional(),
+      notes: z.string().trim().max(1000).optional(),
+    }),
+  ]);
+
+  const reversalSchema = z.object({
+    originalEntryId: z.string().uuid(),
+    notes: z.string().trim().max(1000).optional(),
   });
 
-  const docsArticleSchema = z.object({
-    slug: z
-      .string()
-      .trim()
-      .min(1, t('validation.slugRequired'))
-      .max(160)
-      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, t('validation.slugInvalid')),
-    sectionId: z.string().trim().min(1).max(60),
-    titleAr: z.string().trim().min(1, t('validation.titleRequired')).max(200),
-    titleEn: z.string().trim().min(1, t('validation.titleRequired')).max(200),
-    descAr: z.string().trim().max(500).default(''),
-    descEn: z.string().trim().max(500).default(''),
-    readingMinutes: z.coerce.number().int().min(1).max(120).default(5),
-    contentAr: z.string().trim().max(100000).default(''),
-    contentEn: z.string().trim().max(100000).default(''),
+  const withdrawalTransitionSchema = z.discriminatedUnion('action', [
+    z.object({
+      action: z.literal('approve'),
+      adminNotes: z.string().trim().max(2000).optional(),
+    }),
+    z.object({
+      action: z.literal('reject'),
+      statusReason: z.string().trim().min(1, 'validation.reasonRequired').max(2000),
+    }),
+    z.object({
+      action: z.literal('processing'),
+    }),
+    z.object({
+      action: z.literal('complete'),
+      completionRef: z.string().trim().min(1, 'validation.completionRefRequired').max(200),
+    }),
+  ]);
+
+  const reviewModerationSchema = z.discriminatedUnion('action', [
+    z.object({
+      action: z.literal('approve'),
+      displayName: z.string().trim().min(2, 'validation.titleRequired').max(60),
+    }),
+    z.object({ action: z.literal('hide') }),
+    z.object({ action: z.literal('reject') }),
+  ]);
+
+  const reportSchema = z.object({
+    tradingAccountId: z.string().uuid('validation.accountRequired'),
+    periodType: z.enum(['weekly', 'monthly', 'quarterly']),
+    periodStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'validation.dateRequired'),
+    periodEnd: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'validation.dateRequired'),
+    titleAr: z.string().trim().max(200).optional(),
+    titleEn: z.string().trim().max(200).optional(),
+    summaryAr: z.string().trim().max(4000).optional(),
+    summaryEn: z.string().trim().max(4000).optional(),
+    realizedPnl: z
+      .union([z.coerce.number(), z.literal(''), z.null()])
+      .optional()
+      .transform((v) => (v === '' || v === null || v === undefined ? null : (v as number))),
   });
 
-  const docsSaveSchema = z
-    .object({
-      sections: z.array(docsSectionSchema).max(12),
-      articles: z.array(docsArticleSchema).max(60),
-    })
-    .refine(
-      (data) => {
-        const ids = new Set(data.sections.map((s) => s.id));
-        return data.articles.every((a) => ids.has(a.sectionId));
-      },
-      { message: 'validation.docsSectionMissing' }
-    );
+  const settingsSchema = z.object({
+    entries: z
+      .array(
+        z.object({
+          key: z.string().trim().min(1).max(80),
+          valueAr: z.string().max(4000).default(''),
+          valueEn: z.string().max(4000).default(''),
+        })
+      )
+      .max(50),
+  });
+
+  const ticketStatusSchema = z.object({
+    status: z.enum(['open', 'pending', 'answered', 'closed']),
+  });
 
   return {
-    categorySchema,
-    serviceSchema,
-    paymentMethodSchema,
-    orderStatusUpdateSchema,
-    blogPostSchema,
-    customerUpdateSchema,
-    docsSaveSchema,
-    faqSchema,
-    addonSchema,
+    planSchema,
+    requestDecisionSchema,
+    subscriptionActionSchema,
+    accountSchema,
+    accountUpdateSchema,
+    snapshotSchema,
+    tradeSchema,
+    financialEntrySchema,
+    reversalSchema,
+    withdrawalTransitionSchema,
+    reviewModerationSchema,
+    reportSchema,
+    settingsSchema,
+    ticketStatusSchema,
   };
 }
 
-export type CategoryInput = z.infer<ReturnType<typeof createAdminSchemas>['categorySchema']>;
-export type ServiceInput = z.infer<ReturnType<typeof createAdminSchemas>['serviceSchema']>;
-export type PaymentMethodInput = z.infer<
-  ReturnType<typeof createAdminSchemas>['paymentMethodSchema']
+export type PlanInput = z.infer<ReturnType<typeof createAdminSchemas>['planSchema']>;
+export type RequestDecisionInput = z.infer<
+  ReturnType<typeof createAdminSchemas>['requestDecisionSchema']
 >;
-export type OrderStatusUpdateInput = z.infer<
-  ReturnType<typeof createAdminSchemas>['orderStatusUpdateSchema']
+export type AccountInput = z.infer<ReturnType<typeof createAdminSchemas>['accountSchema']>;
+export type SnapshotInput = z.infer<ReturnType<typeof createAdminSchemas>['snapshotSchema']>;
+export type TradeInput = z.infer<ReturnType<typeof createAdminSchemas>['tradeSchema']>;
+export type FinancialEntryInput = z.infer<
+  ReturnType<typeof createAdminSchemas>['financialEntrySchema']
 >;
-export type BlogPostInput = z.infer<ReturnType<typeof createAdminSchemas>['blogPostSchema']>;
+export type WithdrawalTransitionInput = z.infer<
+  ReturnType<typeof createAdminSchemas>['withdrawalTransitionSchema']
+>;
+export type ReviewModerationInput = z.infer<
+  ReturnType<typeof createAdminSchemas>['reviewModerationSchema']
+>;
+export type ReportInput = z.infer<ReturnType<typeof createAdminSchemas>['reportSchema']>;

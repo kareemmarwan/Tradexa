@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link } from '@/i18n/navigation';
@@ -15,6 +15,7 @@ import { createAuthSchemas, type ForgotPasswordInput } from '@/lib/validation';
 
 export default function ForgotPasswordPage() {
   const t = useTranslations();
+  const locale = useLocale();
   const [sent, setSent] = React.useState(false);
 
   const schemas = React.useMemo(() => createAuthSchemas((key) => t(key)), [t]);
@@ -27,7 +28,7 @@ export default function ForgotPasswordPage() {
     const supabase = createClient();
     const origin = window.location.origin;
     const { error } = await supabase.auth.resetPasswordForEmail(values.email, {
-      redirectTo: `${origin}/reset-password`,
+      redirectTo: `${origin}/${locale}/reset-password`,
     });
     if (!error) {
       setSent(true);
@@ -37,13 +38,13 @@ export default function ForgotPasswordPage() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t('auth.resetTitle')}</CardTitle>
-        <CardDescription>{t('auth.resetSubtitle')}</CardDescription>
+        <CardTitle>{t('auth.forgotTitle')}</CardTitle>
+        <CardDescription>{t('auth.forgotSubtitle')}</CardDescription>
       </CardHeader>
       <CardContent>
         {sent ? (
           <div className="flex flex-col gap-5">
-            <Alert variant="success">{t('auth.resetSent')}</Alert>
+            <Alert variant="success">{t('auth.forgotSent')}</Alert>
             <Button asChild variant="outline" className="w-full">
               <Link href="/login">{t('auth.backToLogin')}</Link>
             </Button>
@@ -70,7 +71,7 @@ export default function ForgotPasswordPage() {
             </div>
 
             <Button type="submit" loading={form.formState.isSubmitting} className="w-full">
-              {t('auth.resetCta')}
+              {t('auth.forgotCta')}
             </Button>
 
             <p className="text-center text-sm">

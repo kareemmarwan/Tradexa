@@ -32,7 +32,7 @@ export function Pagination({ page, pageCount, onPageChange, className }: Paginat
         onClick={() => onPageChange(page - 1)}
         disabled={page <= 1}
         className="tap-target rounded-xl border border-border px-3 text-muted-foreground disabled:opacity-40 hover:bg-muted"
-        aria-label={t('previous')}
+        aria-label={t('prev')}
       >
         <ChevronLeft className={chevronClass} aria-hidden="true" />
       </button>

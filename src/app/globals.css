@@ -1,4 +1,4 @@
-﻿@tailwind base;
+@tailwind base;
 @tailwind components;
 @tailwind utilities;
 
@@ -19,99 +19,99 @@
 
 @layer base {
   :root {
-    /* NEXORA Light Theme */
-    --background: 210 40% 98%;
+    /* Tradexa Light Theme — navy & gold */
+    --background: 220 33% 97%;
     --foreground: 222 47% 11%;
     --card: 0 0% 100%;
     --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
-    --primary: 266 85% 61%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 43 74% 49%;
+    --primary-foreground: 30 45% 8%;
     --secondary: 214 32% 91%;
     --secondary-foreground: 222 47% 11%;
     --muted: 214 32% 95%;
     --muted-foreground: 215 16% 47%;
-    --accent: 195 86% 56%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 40 65% 60%;
+    --accent-foreground: 30 45% 8%;
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
     --success: 152 55% 36%;
     --success-foreground: 0 0% 100%;
     --warning: 38 90% 45%;
     --warning-foreground: 24 45% 15%;
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 266 85% 61%;
+    --border: 214 25% 88%;
+    --input: 214 25% 88%;
+    --ring: 43 74% 49%;
     --radius: 1rem;
-    --navy: 224 76% 6%;
-    --navy-foreground: 210 40% 98%;
+    --navy: 222 58% 6%;
+    --navy-foreground: 45 60% 94%;
 
-    /* DataSend-inspired Gradients (Light) */
-    --gradient-hero: linear-gradient(135deg, hsl(266 85% 61% / 0.06), hsl(195 86% 56% / 0.03), transparent 60%);
-    --gradient-brand: linear-gradient(135deg, #30C0F0 0%, #6090F0 50%, #9048F0 100%);
-    --gradient-brand-2: linear-gradient(135deg, #2563eb 0%, #06b6d4 50%, #8b5cf6 100%);
+    /* Gold brand gradients (Light) */
+    --gradient-hero: linear-gradient(135deg, hsl(43 74% 49% / 0.08), hsl(45 55% 60% / 0.03), transparent 60%);
+    --gradient-brand: linear-gradient(135deg, #E9C97D 0%, #C9A24B 50%, #A87E2C 100%);
+    --gradient-brand-2: linear-gradient(135deg, #8C6A1F 0%, #C9A24B 50%, #E9C97D 100%);
     --gradient-glass: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05));
-    --gradient-mesh: radial-gradient(at 40% 20%, hsl(266 85% 61% / 0.08) 0px, transparent 50%),
-                     radial-gradient(at 80% 0%, hsl(195 86% 56% / 0.05) 0px, transparent 50%),
-                     radial-gradient(at 0% 50%, hsl(280 80% 60% / 0.04) 0px, transparent 50%);
+    --gradient-mesh: radial-gradient(at 40% 20%, hsl(43 74% 49% / 0.06) 0px, transparent 50%),
+                     radial-gradient(at 80% 0%, hsl(222 58% 25% / 0.06) 0px, transparent 50%),
+                     radial-gradient(at 0% 50%, hsl(45 55% 60% / 0.04) 0px, transparent 50%);
 
-    --glow-primary: 0 8px 32px -8px hsl(266 85% 61% / 0.35);
-    --glow-accent: 0 8px 32px -8px hsl(195 86% 56% / 0.35);
-    --glow-sm: 0 4px 16px -4px hsl(266 85% 61% / 0.2);
-    --shadow-border-soft: inset 0 0 0 1px hsl(214 32% 91%);
+    --glow-primary: 0 8px 32px -8px hsl(43 74% 49% / 0.35);
+    --glow-accent: 0 8px 32px -8px hsl(45 55% 60% / 0.35);
+    --glow-sm: 0 4px 16px -4px hsl(43 74% 49% / 0.25);
+    --shadow-border-soft: inset 0 0 0 1px hsl(214 25% 88%);
     --shadow-glass: 0 8px 32px rgba(0, 0, 0, 0.06), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
 
     /* Shimmer gradient */
-    --gradient-shimmer: linear-gradient(90deg, #6090F0, #30C0F0, #9048F0, #6090F0, #30C0F0);
+    --gradient-shimmer: linear-gradient(90deg, #A87E2C, #E9C97D, #C9A24B, #E9C97D, #A87E2C);
     --gradient-shimmer-size: 200% auto;
 
     /* Animated gradient */
-    --gradient-animated: linear-gradient(135deg, #30C0F0, #6090F0, #9048F0, #48A8F0);
+    --gradient-animated: linear-gradient(135deg, #A87E2C, #C9A24B, #E9C97D, #C9A24B);
     --gradient-animated-size: 300% 300%;
 
     /* Border gradient */
-    --gradient-border: linear-gradient(135deg, rgba(96,144,240,.4), rgba(48,192,240,.15), rgba(144,72,240,.25));
+    --gradient-border: linear-gradient(135deg, rgba(201,162,75,.4), rgba(233,201,125,.15), rgba(140,106,31,.25));
   }
 
   .dark {
-    /* DataSend.ai Dark Theme */
-    --background: 220 40% 4%;
-    --foreground: 210 40% 90%;
-    --card: 222 40% 7%;
-    --card-foreground: 210 40% 90%;
-    --popover: 222 40% 7%;
-    --popover-foreground: 210 40% 90%;
-    --primary: 266 85% 61%;
-    --primary-foreground: 0 0% 100%;
+    /* Tradexa Dark Theme — deep navy & gold */
+    --background: 222 47% 4%;
+    --foreground: 45 30% 90%;
+    --card: 222 42% 6%;
+    --card-foreground: 45 30% 90%;
+    --popover: 222 42% 6%;
+    --popover-foreground: 45 30% 90%;
+    --primary: 43 74% 56%;
+    --primary-foreground: 222 47% 6%;
     --secondary: 220 30% 12%;
-    --secondary-foreground: 210 40% 90%;
+    --secondary-foreground: 45 30% 90%;
     --muted: 220 30% 10%;
-    --muted-foreground: 215 20% 50%;
-    --accent: 195 86% 56%;
-    --accent-foreground: 220 40% 4%;
+    --muted-foreground: 215 20% 55%;
+    --accent: 45 55% 62%;
+    --accent-foreground: 222 47% 6%;
     --destructive: 0 72% 58%;
     --destructive-foreground: 0 0% 100%;
     --success: 152 60% 45%;
-    --success-foreground: 220 40% 4%;
+    --success-foreground: 222 47% 6%;
     --warning: 38 92% 55%;
     --warning-foreground: 24 45% 15%;
-    --border: 220 30% 14%;
-    --input: 220 30% 14%;
-    --ring: 266 85% 61%;
-    --navy: 224 76% 3%;
-    --navy-foreground: 210 40% 98%;
+    --border: 220 25% 14%;
+    --input: 220 25% 14%;
+    --ring: 43 74% 56%;
+    --navy: 222 58% 3%;
+    --navy-foreground: 45 60% 94%;
 
-    /* DataSend.ai Gradients (Dark) */
-    --gradient-hero: linear-gradient(135deg, hsl(266 85% 61% / 0.1), hsl(195 86% 56% / 0.05), transparent 60%);
-    --gradient-mesh: radial-gradient(at 40% 20%, hsl(266 85% 61% / 0.12) 0px, transparent 50%),
-                     radial-gradient(at 80% 0%, hsl(195 86% 56% / 0.08) 0px, transparent 50%),
-                     radial-gradient(at 0% 50%, hsl(280 80% 60% / 0.06) 0px, transparent 50%);
+    /* Gold gradients (Dark) */
+    --gradient-hero: linear-gradient(135deg, hsl(43 74% 49% / 0.12), hsl(45 55% 60% / 0.05), transparent 60%);
+    --gradient-mesh: radial-gradient(at 40% 20%, hsl(43 74% 49% / 0.1) 0px, transparent 50%),
+                     radial-gradient(at 80% 0%, hsl(222 58% 30% / 0.1) 0px, transparent 50%),
+                     radial-gradient(at 0% 50%, hsl(45 55% 60% / 0.05) 0px, transparent 50%);
 
-    --glow-primary: 0 8px 40px -8px hsl(266 85% 61% / 0.45);
-    --glow-accent: 0 8px 40px -8px hsl(195 86% 56% / 0.45);
-    --glow-sm: 0 4px 20px -4px hsl(266 85% 61% / 0.3);
-    --shadow-border-soft: inset 0 0 0 1px hsl(220 30% 14%);
+    --glow-primary: 0 8px 40px -8px hsl(43 74% 49% / 0.45);
+    --glow-accent: 0 8px 40px -8px hsl(45 55% 60% / 0.45);
+    --glow-sm: 0 4px 20px -4px hsl(43 74% 49% / 0.3);
+    --shadow-border-soft: inset 0 0 0 1px hsl(220 25% 14%);
     --shadow-glass: 0 8px 32px rgba(0, 0, 0, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
   }
 
@@ -212,12 +212,12 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: rgba(59, 130, 246, 0.25);
+    background: rgba(201, 162, 75, 0.3);
     border-radius: 9999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(59, 130, 246, 0.45);
+    background: rgba(201, 162, 75, 0.5);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -389,7 +389,7 @@
     opacity: 0.6;
   }
 
-  /* ─── Flowing brand beam border (same gradient as NEXORA icons) ─── */
+  /* ─── Flowing brand beam border (gold icon gradient) ─── */
   .beam-border::after,
   .feature-card::after,
   .metric-card::after {
@@ -402,8 +402,8 @@
     background: conic-gradient(
       from var(--beam-angle),
       transparent 0turn,
-      rgba(132, 86, 252, 0.6) 0.18turn,
-      rgba(48, 192, 240, 0.6) 0.32turn,
+      rgba(201, 162, 75, 0.65) 0.18turn,
+      rgba(233, 201, 125, 0.65) 0.32turn,
       transparent 0.5turn
     );
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
@@ -436,10 +436,10 @@
   .btn-primary {
     position: relative;
     overflow: hidden;
-    background: linear-gradient(135deg, #30C0F0, #9048F0);
+    background: linear-gradient(135deg, #E9C97D, #C9A24B);
     border: none;
     cursor: pointer;
-    color: white;
+    color: #0b1220;
     font-weight: 700;
     transition: transform 0.15s ease, box-shadow 0.15s ease;
   }
@@ -448,7 +448,7 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.08), transparent 50%);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.18), transparent 50%);
     pointer-events: none;
   }
 
@@ -456,7 +456,7 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    background: linear-gradient(135deg, #D4AF62, #B98A2F);
     opacity: 0;
     transition: opacity 0.15s;
   }
@@ -467,7 +467,7 @@
 
   .btn-primary:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgba(59, 130, 246, 0.4);
+    box-shadow: 0 8px 24px rgba(201, 162, 75, 0.35);
   }
 
   .btn-primary:active {
@@ -572,7 +572,7 @@
   .hero-orb-1 {
     width: 300px;
     height: 300px;
-    background: hsl(266 85% 61% / 0.25);
+    background: hsl(43 74% 49% / 0.22);
     top: -100px;
     left: 10%;
     animation-delay: 0s;
@@ -581,7 +581,7 @@
   .hero-orb-2 {
     width: 250px;
     height: 250px;
-    background: hsl(195 86% 56% / 0.2);
+    background: hsl(222 58% 35% / 0.28);
     top: 50%;
     right: 10%;
     animation-delay: -2s;
@@ -590,7 +590,7 @@
   .hero-orb-3 {
     width: 200px;
     height: 200px;
-    background: hsl(280 80% 60% / 0.15);
+    background: hsl(45 55% 60% / 0.16);
     bottom: -50px;
     left: 40%;
     animation-delay: -4s;
@@ -722,6 +722,13 @@
   100% { transform: translateX(-50%); }
 }
 
+/* Moving sheen sweep for the hero headline — pass then pause, then repeat */
+@keyframes hero-shine {
+  0% { background-position: 150% 0; }
+  45% { background-position: -50% 0; }
+  100% { background-position: -50% 0; }
+}
+
 @keyframes badge-glow {
   0%, 100% { box-shadow: 0 0 10px hsl(var(--primary) / 0.3); }
   50% { box-shadow: 0 0 20px hsl(var(--primary) / 0.5); }
@@ -805,6 +812,44 @@
 
 .animate-glow {
   animation: glow 6s ease-in-out infinite;
+}
+
+/* ═══ Hero Title Moving Sheen ═══
+   Transparent ghost layer duplicated over the headline.
+   The light band is clipped to the glyphs (background-clip: text),
+   so the base colors of the original text are never altered.
+   The glow filter lives on the WRAPPER: a filter on the clipped
+   element itself breaks background-clip: text in Chromium. */
+.hero-shimmer-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  filter:
+    drop-shadow(0 0 14px rgba(255, 255, 255, 0.45))
+    drop-shadow(0 0 30px rgba(201, 162, 75, 0.3));
+}
+
+.hero-shimmer-overlay {
+  display: block;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background-image: linear-gradient(
+    115deg,
+    transparent 0%,
+    transparent 34%,
+    rgba(233, 201, 125, 0.5) 42%,
+    rgba(255, 255, 255, 0.95) 50%,
+    rgba(160, 120, 40, 0.45) 58%,
+    transparent 66%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: hero-shine 5s ease-in-out infinite;
+  will-change: background-position;
 }
 
 /* ═══ Responsive Adjustments ═══ */
@@ -902,15 +947,13 @@
 
 /* ═══ Arabic Typography — Cairo ═══
    When the site is viewed in Arabic (html[lang='ar']),
-   every font variable is remapped so Cairo is the FIRST
-   font in every stack (sans / headings / brand / nexora /
-   mono). All text — including Latin words and numbers —
-   renders in Cairo. In English mode the original stacks
-   are untouched. */
+   the body-text font variables are remapped so Cairo is the
+   FIRST font in every stack (sans / headings / brand / mono).
+   All text — including Latin words and numbers — renders in
+   Cairo. In English mode the original stacks are untouched. */
 html[lang='ar'] {
   --font-english: var(--font-arabic);
   --font-brand: var(--font-arabic);
-  --font-nexora: var(--font-arabic);
   --font-mono: var(--font-arabic);
 }
 
@@ -963,7 +1006,7 @@ samp,
   }
 }
 /* ============================================
-   NEXORA Gradient Icons (brand identity)
+   Brand Gradient Icons
    All lucide outline icons inherit the brand
    gradient (purple -> blue -> cyan) on their
    stroke via a shared SVG gradient sprite
@@ -971,7 +1014,7 @@ samp,
    root layout. Inner areas stay transparent.
    ============================================ */
 .lucide {
-  stroke: url(#nexora-icon-gradient);
+  stroke: url(#brand-icon-gradient);
 }
 
 /* Legibility exceptions: icons sitting on
@@ -991,7 +1034,7 @@ a[class*='bg-gradient'] .lucide,
   stroke: currentColor;
 }
 
-/* Solid-stroke icons: bypass the NEXORA gradient and paint
+/* Solid-stroke icons: bypass the brand gradient and paint
    with currentColor (e.g. header hamburger, service cards). */
 .lucide.icon-solid {
   stroke: currentColor;
@@ -1031,5 +1074,50 @@ a[class*='bg-gradient'] .lucide,
 /* Filled lucide icons (e.g. stars): gradient
    follows the fill while the shape is kept. */
 .lucide.fill-current {
-  fill: url(#nexora-icon-gradient);
+  fill: url(#brand-icon-gradient);
+}
+
+/* ── Splash loader (first-visit loading screen) ─────────────────────── */
+.no-splash .splash-overlay {
+  display: none !important;
+}
+
+.splash-anim {
+  animation: splash-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.splash-glow {
+  animation:
+    splash-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both,
+    splash-glow 2.4s ease-in-out 1s infinite;
+}
+
+@keyframes splash-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes splash-glow {
+  0%,
+  100% {
+    filter: brightness(1);
+    transform: scale(1);
+  }
+  50% {
+    filter: brightness(1.3);
+    transform: scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-anim,
+  .splash-glow {
+    animation: none !important;
+  }
 }

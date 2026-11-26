@@ -97,7 +97,6 @@ const config: Config = {
         heading: ['var(--font-english)', 'var(--font-arabic)', 'system-ui', 'sans-serif'],
         arabic: ['var(--font-arabic)', 'system-ui', 'sans-serif'],
         brand: ['var(--font-brand)', 'var(--font-arabic)', 'system-ui', 'sans-serif'],
-        nexora: ['var(--font-nexora)', 'var(--font-arabic)', 'var(--font-brand)', 'system-ui', 'sans-serif'],
         mono: ['var(--font-mono)', 'JetBrains Mono', 'SF Mono', 'var(--font-arabic)', 'monospace'],
       },
       fontSize: {

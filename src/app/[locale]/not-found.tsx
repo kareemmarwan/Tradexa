@@ -13,11 +13,11 @@ export default function NotFound() {
     <div className="container py-20">
       <EmptyState
         icon={FileQuestion}
-        title={t('notFoundTitle')}
+        title={t('notFound')}
         description={t('notFoundDesc')}
         action={
           <Button asChild>
-            <Link href="/">{t('goHome')}</Link>
+            <Link href="/">{t('backHome')}</Link>
           </Button>
         }
       />

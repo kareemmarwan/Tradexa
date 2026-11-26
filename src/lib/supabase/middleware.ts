@@ -1,6 +1,8 @@
 import { createServerClient } from '@supabase/ssr';
+import type { User } from '@supabase/supabase-js';
 import { NextResponse, type NextRequest } from 'next/server';
 import type { Database } from '@/types/database';
+import { supabaseFetch } from './timeout-fetch';
 
 const PROTECTED_PREFIXES = ['/cart', '/checkout', '/orders', '/account'];
 const ADMIN_PREFIX = '/admin';
@@ -18,6 +20,7 @@ export async function updateSession(request: NextRequest, response: NextResponse
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      global: { fetch: supabaseFetch },
       cookies: {
         getAll() {
           return request.cookies.getAll();
@@ -34,9 +37,13 @@ export async function updateSession(request: NextRequest, response: NextResponse
     }
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  let user: User | null = null;
+  try {
+    ({ data: { user } } = await supabase.auth.getUser());
+  } catch {
+    // Supabase unreachable — degrade gracefully (treat as signed-out).
+    user = null;
+  }
 
   const rawPath = request.nextUrl.pathname;
   const path = pathWithoutLocale(rawPath);
@@ -52,13 +59,19 @@ export async function updateSession(request: NextRequest, response: NextResponse
   }
 
   if (needsAdmin && user) {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', user.id)
-      .single();
+    let isAdmin = false;
+    try {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', user.id)
+        .single();
+      isAdmin = profile?.role === 'admin';
+    } catch {
+      isAdmin = false;
+    }
 
-    if (profile?.role !== 'admin') {
+    if (!isAdmin) {
       return NextResponse.redirect(new URL(`/${locale}`, request.url));
     }
   }

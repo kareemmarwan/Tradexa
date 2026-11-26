@@ -88,7 +88,7 @@ export function PasswordForm() {
       </div>
 
       <Button type="submit" loading={form.formState.isSubmitting} className="w-fit">
-        {t('account.updatePassword')}
+        {t('account.changePassword')}
       </Button>
     </form>
   );
